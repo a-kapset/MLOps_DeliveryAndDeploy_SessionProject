@@ -12,6 +12,7 @@ dependencies = [
     "pyyaml (>=6.0.3,<7.0.0)",
     "fastapi (>=0.162.0,<0.163.0)",
     "uvicorn (>=0.54.0,<0.55.0)",
+    "onnxruntime (>=1.32.0,<2.0.0)",
 ]
 
 
@@ -19,6 +20,15 @@ dependencies = [
 [tool.poetry]
 packages = [{include = "credit_default", from = "src"}]
 
+
+[[tool.poetry.source]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+priority = "explicit"
+
+
+[tool.poetry.group.nn.dependencies]
+torch = {source = "pytorch-cpu"}
 
 [build-system]
 requires = ["poetry-core>=2.0.0,<3.0.0"]
@@ -44,6 +54,11 @@ train = [
     "great-expectations (>=1.24.1,<2.0.0)",
     "mlflow (>=3.17.2,<4.0.0)",
     "python-dotenv (>=1.2.4,<2.0.0)"
+]
+nn = [
+    "torch (>=2.15.0,<3.0.0)",
+    "onnx (>=1.23.2,<2.0.0)",
+    "onnxscript (>=0.7.2,<0.8.0)"
 ]
 
 
@@ -74,7 +89,7 @@ addopts = ["--import-mode=importlib", "--strict-markers", "--cov=credit_default"
 
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib"]
+module = ["sklearn.*", "joblib", "onnxruntime.*"]
 ignore_missing_imports = true
 
 

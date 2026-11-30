@@ -11,3 +11,20 @@ train:
     random_forest:
       max_depth: [8, 16]
       min_samples_leaf: [5, 20]
+
+train_nn:
+  random_state: 42
+  val_size: 0.15
+  batch_size: 256
+  max_epochs: 60
+  patience: 8
+  lr: 0.001
+  weight_decay: 0.0001
+  dropout: 0.2
+  architectures:
+    small: [32, 16]
+    medium: [128, 64]
+    large: [256, 128, 64]
+
+export_onnx:
+  tolerance: 1.0e-5

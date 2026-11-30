@@ -1,1 +1,5 @@
 /model.joblib
+/preprocessor.joblib
+/mlp.pt
+/model.onnx
+/model.int8.onnx

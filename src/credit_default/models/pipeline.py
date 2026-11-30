@@ -19,8 +19,8 @@ NUMERIC = [
 ]
 
 
-def build_pipeline(classifier: ClassifierMixin) -> Pipeline:
-    """Собирает Pipeline: признаки → медиана и масштабирование для чисел, мода и one-hot для категорий → модель.
+def build_preprocessor() -> Pipeline:
+    """Собирает предобработку: признаки → медиана и масштабирование для чисел, мода и one-hot для категорий.
 
     Неизвестная категория на инференсе кодируется нулями, а не вызывает ошибку.
     """
@@ -29,6 +29,9 @@ def build_pipeline(classifier: ClassifierMixin) -> Pipeline:
         [("imputer", SimpleImputer(strategy="most_frequent")), ("onehot", OneHotEncoder(handle_unknown="ignore"))]
     )
     preprocessor = ColumnTransformer([("num", numeric, NUMERIC), ("cat", categorical, CATEGORICAL)])
-    return Pipeline(
-        [("features", FunctionTransformer(add_features)), ("preprocessor", preprocessor), ("classifier", classifier)]
-    )
+    return Pipeline([("features", FunctionTransformer(add_features)), ("preprocessor", preprocessor)])
+
+
+def build_pipeline(classifier: ClassifierMixin) -> Pipeline:
+    """Собирает Pipeline из предобработки и классификатора."""
+    return Pipeline([*build_preprocessor().steps, ("classifier", classifier)])

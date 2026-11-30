@@ -1,0 +1,9 @@
+{
+  "rows": 5993,
+  "tolerance": 1e-05,
+  "max_abs_diff": 1.1920928955078125e-07,
+  "mean_abs_diff": 1.9923434340255638e-08,
+  "label_mismatches": 0,
+  "single_row_abs_diff": 1.4901161193847656e-08,
+  "passed": true
+}

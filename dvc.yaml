@@ -48,3 +48,52 @@ stages:
           cache: false
       - reports/roc_curve.png:
           cache: false
+
+  train_nn:
+    cmd: python -m credit_default.nn.train
+    deps:
+      - data/processed/train.csv
+      - data/processed/test.csv
+      - src/credit_default/nn/train.py
+      - src/credit_default/nn/network.py
+      - src/credit_default/models/pipeline.py
+      - src/credit_default/models/evaluate.py
+      - src/credit_default/features
+    params:
+      - train_nn
+    outs:
+      - models/preprocessor.joblib
+      - models/mlp.pt
+      - reports/nn_metrics.json:
+          cache: false
+      - reports/nn_roc_curve.png:
+          cache: false
+
+  export_onnx:
+    cmd: python -m credit_default.nn.export
+    deps:
+      - data/processed/test.csv
+      - models/preprocessor.joblib
+      - models/mlp.pt
+      - src/credit_default/nn/export.py
+      - src/credit_default/nn/network.py
+      - src/credit_default/nn/runtime.py
+    params:
+      - export_onnx
+    outs:
+      - models/model.onnx
+      - reports/onnx_validation.json:
+          cache: false
+
+  quantize:
+    cmd: python -m credit_default.nn.quantize
+    deps:
+      - data/processed/test.csv
+      - models/preprocessor.joblib
+      - models/model.onnx
+      - src/credit_default/nn/quantize.py
+      - src/credit_default/nn/runtime.py
+    outs:
+      - models/model.int8.onnx
+      - reports/quantization.json:
+          cache: false

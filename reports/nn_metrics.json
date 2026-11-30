@@ -1,0 +1,30 @@
+{
+  "model": "mlp",
+  "architecture": "small",
+  "hidden": [
+    32,
+    16
+  ],
+  "parameters": 1569,
+  "candidates": {
+    "small": {
+      "val_roc_auc": 0.7976045405599427,
+      "epochs": 54
+    },
+    "medium": {
+      "val_roc_auc": 0.7957762024407753,
+      "epochs": 27
+    },
+    "large": {
+      "val_roc_auc": 0.7951695979899499,
+      "epochs": 17
+    }
+  },
+  "val_roc_auc": 0.7976045405599427,
+  "test": {
+    "roc_auc": 0.7708567843085545,
+    "precision": 0.6847826086956522,
+    "recall": 0.332579185520362,
+    "f1": 0.44771573604060916
+  }
+}
