@@ -83,7 +83,7 @@ select = ["E", "F", "W", "I", "UP", "B", "SIM", "ANN"]
 
 [tool.mypy]
 python_version = "3.12"
-files = ["src", "tests"]
+files = ["src", "tests", "frontend"]
 mypy_path = "src"
 strict = true
 warn_unreachable = true
