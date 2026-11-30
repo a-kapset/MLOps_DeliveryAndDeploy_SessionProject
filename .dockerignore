@@ -2,6 +2,15 @@
 !pyproject.toml
 !poetry.lock
 !README.md
+!params.yaml
+!dvc.yaml
+!dvc.lock
+!.dvcignore
+!.dvc/config
 !src/
+!frontend/
+!models/model.onnx
+!models/model.int8.onnx
+!models/preprocessor.joblib
 !models/model.joblib
 **/__pycache__

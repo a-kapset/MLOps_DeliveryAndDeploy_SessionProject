@@ -51,8 +51,10 @@ lint = [
     "pandas-stubs (>=3.0.5.260914,<4.0.0.0)",
     "types-pyyaml (>=6.0.12.20260906,<7.0.0.0)",
 ]
-train = [
+dvc = [
     "dvc (>=3.67.1,<4.0.0)",
+]
+train = [
     "matplotlib (>=3.11.2,<4.0.0)",
     "great-expectations (>=1.24.1,<2.0.0)",
     "mlflow (>=3.17.2,<4.0.0)",

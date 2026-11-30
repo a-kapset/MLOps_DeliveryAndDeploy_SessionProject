@@ -1,0 +1,35 @@
+name: credit-scoring
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: deploy/docker/backend.Dockerfile
+      args:
+        ARTIFACTS: local
+    image: credit-scoring-backend:local
+    environment:
+      MODEL_VERSION: mlp-onnx-fp32
+      SHADOW_MODEL_PATH: /app/models/model.joblib
+      SHADOW_MODEL_VERSION: rf-baseline
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8000:8000"
+    depends_on:
+      - redis
+
+  frontend:
+    build:
+      context: .
+      dockerfile: deploy/docker/frontend.Dockerfile
+    image: credit-scoring-frontend:local
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "8501:8501"
+    depends_on:
+      - backend
+
+  redis:
+    image: redis:8-alpine
+    command: ["redis-server", "--save", "", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
