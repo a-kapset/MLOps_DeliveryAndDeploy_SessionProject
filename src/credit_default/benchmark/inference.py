@@ -134,7 +134,7 @@ def main() -> None:
     sizes: list[dict[str, Any]] = []
     rows: list[dict[str, Any]] = []
     with tempfile.TemporaryDirectory() as workdir:
-        for threads in [all_cores] if args.device == "cuda" else [1, all_cores]:
+        for threads in [all_cores] if args.device == "cuda" else sorted({1, all_cores}):
             torch.set_num_threads(threads)
             for name, hidden in load_params("train_nn")["architectures"].items():
                 torch.manual_seed(0)

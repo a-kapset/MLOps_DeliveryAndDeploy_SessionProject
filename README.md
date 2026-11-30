@@ -1,35 +1,47 @@
-# Модель вероятности дефолта (UCI Credit Card Default)
+# Кредитный скоринг: вероятность дефолта (UCI Credit Card Default)
 
-Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Основа перенесена из проекта курса «Автоматизация процессов разработки и тестирования моделей ML»; подготовка модели к эксплуатации, развёртывание в Kubernetes, мониторинг и переобучение добавляются по шагам, README описывает только то, что уже работает. Модель оценивает вероятность дефолта клиента по кредитной карте, а конвейер вокруг неё готовит данные, проверяет их, обучает модель и отдаёт прогноз через API.
+Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них добавлены нейросетевая модель в формате ONNX, замеры производительности, сервис с метриками и кешем, веб-форма и многостадийные Docker-образы. Развёртывание в Kubernetes, мониторинг, контроль дрифта и переобучение добавляются по шагам; README описывает только то, что уже работает.
 
 [![CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml/badge.svg)](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml)
 
 ## Что сделано
 
-Конвейер проходит путь от исходного CSV до сервиса в Docker, каждый этап запускается одной командой:
+Пайплайн DVC (система версионирования данных и стадий) состоит из семи стадий, каждая запускается одной командой:
 
 1. `validate`: Great Expectations проверяет исходные данные 70 правилами и останавливает пайплайн при аномалиях.
 2. `prepare`: очистка, удаление дубликатов, стратифицированное разбиение на train и test.
 3. `eda`: графики разведочного анализа, выводы и решения для модели в [reports/eda.md](reports/eda.md).
-4. `train`: sklearn Pipeline с доменными признаками, подбор гиперпараметров логистической регрессии и случайного леса через GridSearchCV, трекинг всех экспериментов в MLflow, сохранение лучшей модели.
-5. REST API на FastAPI: `POST /predict` возвращает класс и вероятность дефолта.
-6. Docker-образ с API и моделью, скрипты сборки и запуска для PowerShell и bash.
+4. `train`: базовая модель. sklearn Pipeline с доменными признаками, подбор гиперпараметров логистической регрессии и случайного леса через GridSearchCV, трекинг экспериментов в MLflow.
+5. `train_nn`: нейросеть MLP (многослойный перцептрон) на PyTorch с ранней остановкой, выбор архитектуры по ROC-AUC на валидации, трекинг в MLflow.
+6. `export_onnx`: экспорт сети в ONNX (открытый формат обмена моделями) и проверка, что вероятности PyTorch и ONNX Runtime совпадают.
+7. `quantize`: квантование весов сети в INT8 (8-битные целые) и сравнение с исходной моделью.
 
-Стадии 1–4 описаны в `dvc.yaml`, данные и модель версионируются DVC в хранилище на DagsHub. Unit-тесты (pytest) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики и API. CI в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+Вокруг моделей собраны:
 
-Итог: лучшая модель, случайный лес, даёт ROC-AUC 0,787 на кросс-валидации и 0,777 на тестовой выборке. Сравнение моделей приведено в разделе «Эксперименты MLflow».
+- сервис на FastAPI и ONNX Runtime: `POST /predict`, проверки состояния, метрики Prometheus, журнал в формате JSON, кеш прогнозов в Redis, теневая модель (считается параллельно с основной и на ответ не влияет);
+- веб-форма на Streamlit, которая обращается к сервису;
+- многостадийные Docker-образы сервиса и формы и `compose.yaml` для запуска вместе с Redis;
+- замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте.
+
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 53 проверки) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+
+Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
 ## Демонстрация
 
 **Без запуска.** Результаты лежат в репозитории и на DagsHub:
 
 - [reports/eda.md](reports/eda.md): разведочный анализ с графиками и решениями для модели;
-- [reports/metrics.json](reports/metrics.json) и [reports/roc_curve.png](reports/roc_curve.png): параметры, метрики и ROC-кривая лучшей модели;
 - [reports/validation.json](reports/validation.json): результат каждого правила валидации;
-- [эксперименты MLflow на DagsHub](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/0): 2 родительских и 7 вложенных runs с параметрами, метриками, ROC-кривыми и моделями, вход не нужен;
+- [reports/metrics.json](reports/metrics.json) и [reports/roc_curve.png](reports/roc_curve.png): параметры, метрики и ROC-кривая базовой модели;
+- [reports/nn_metrics.json](reports/nn_metrics.json) и [reports/nn_roc_curve.png](reports/nn_roc_curve.png): архитектуры, метрики и ROC-кривая нейросети;
+- [reports/onnx_validation.json](reports/onnx_validation.json): результат проверки конвертации в ONNX;
+- [reports/quantization.json](reports/quantization.json): сравнение модели до и после квантования;
+- [reports/benchmark/](reports/benchmark/): замеры скорости инференса на CPU и GPU;
+- эксперименты MLflow на DagsHub, вход не нужен: [credit-default](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/0) (2 родительских и 7 вложенных runs базовой модели) и [credit-default-nn](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/1) (1 родительский и 3 вложенных runs нейросети);
 - [запуски CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml).
 
-**С запуском.** Команды ниже проверены на свежем клоне в PowerShell; справа указан ожидаемый вывод. Данные получаются одним из двух способов из раздела «Данные», здесь показан первый, с токеном DagsHub.
+**С запуском.** Команды ниже проверены в PowerShell; справа указан ожидаемый вывод. Данные получаются одним из двух способов из раздела «Данные», здесь показан первый, с токеном DagsHub. Для последних четырёх команд нужен запущенный Docker.
 
 ```powershell
 git clone https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject.git
@@ -38,23 +50,26 @@ poetry install
 poetry run dvc remote modify --local origin auth basic
 poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
-poetry run dvc pull                  # 4 files fetched: исходный CSV, train.csv, test.csv, модель
+poetry run dvc pull                  # 8 files fetched: исходный CSV, train.csv, test.csv, модели и предобработка
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 32 passed
-.\scripts\docker_build.ps1           # Built image: credit-default-api
-.\scripts\docker_run.ps1             # health: ok
+poetry run pytest                    # 53 passed
+docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
-                                     # {"prediction":0,"probability":0.125050130403816}
-docker stop credit-default-api
+                                     # {"prediction":0,"probability":0.1254735291004181}
+start http://127.0.0.1:8501          # веб-форма
+docker compose down
 ```
 
-После `dvc pull` все стадии актуальны, и `dvc repro` ничего не пересчитывает. Чтобы увидеть пайплайн в работе, `poetry run dvc repro -f` перезапускает все стадии принудительно, это занимает около минуты:
+После `dvc pull` все стадии актуальны, и `dvc repro` ничего не пересчитывает. Чтобы увидеть пайплайн в работе, `poetry run dvc repro -f` перезапускает все стадии принудительно:
 
 ```
 validate: success=True, checks=70, failed=0
 prepare: train=23972, test=5993, default_rate=0.2213
 EDA: figures=3, dir=reports/figures
 train: best=random_forest, cv_roc_auc=0.7867, test_roc_auc=0.7765
+train_nn: best=small, val_roc_auc=0.7976, test_roc_auc=0.7709
+export_onnx: passed=True, max_abs_diff=1.19e-07
+quantize: size_ratio=0.64, roc_auc 0.7709 -> 0.7697
 ```
 
 Runs этого запуска сохраняются в локальном MLflow и открываются командой `poetry run mlflow ui`.
@@ -64,15 +79,20 @@ Runs этого запуска сохраняются в локальном MLfl
 | Инструмент | Зачем |
 |---|---|
 | Python 3.12, Poetry | окружение и зависимости; `poetry.lock` фиксирует точные версии всех пакетов, включая транзитивные |
-| pandas, scikit-learn | обработка данных, Pipeline модели, подбор гиперпараметров |
-| joblib | сохранение обученного Pipeline в файл |
-| matplotlib | графики разведочного анализа и ROC-кривая |
+| pandas, scikit-learn | обработка данных, предобработка признаков, базовая модель, подбор гиперпараметров |
+| PyTorch | обучение нейросети; ставится сборка для CPU |
+| ONNX, ONNX Runtime | переносимый формат модели и среда её выполнения в сервисе, квантование |
+| joblib | сохранение предобработки и базового Pipeline в файл |
+| matplotlib | графики разведочного анализа и ROC-кривые |
 | FastAPI, pydantic, uvicorn | REST API модели, проверка входных данных по схеме, ASGI-сервер |
-| Docker | образ сервиса: Python 3.12, зависимости основной группы из `poetry.lock`, модель |
+| prometheus-client | метрики сервиса в формате Prometheus (система сбора метрик) |
+| Redis | кеш прогнозов (хранилище «ключ-значение» в памяти) |
+| Streamlit | веб-форма для запроса прогноза |
+| Docker, Docker Compose | многостадийные образы сервиса и формы, совместный запуск с Redis |
 | MLflow | трекинг экспериментов: параметры, метрики, ROC-кривая и модель; сервер MLflow на DagsHub |
 | Great Expectations | правила валидации исходных данных |
-| DVC, DagsHub | версии данных, воспроизводимый пайплайн, удалённое хранилище |
-| pytest, pytest-cov | unit-тесты и покрытие |
+| DVC, DagsHub | версии данных и моделей, воспроизводимый пайплайн, удалённое хранилище |
+| pytest, pytest-cov, fakeredis | тесты, покрытие, Redis в памяти для тестов кеша |
 | ruff | линтинг (правила flake8: pycodestyle и pyflakes, а также isort, pyupgrade, bugbear) и форматирование, совместимое с black |
 | mypy | проверка типов в строгом режиме |
 | pre-commit, gitleaks | проверки перед каждым коммитом, поиск секретов |
@@ -85,35 +105,41 @@ Runs этого запуска сохраняются в локальном MLfl
 ├── data/
 │   ├── raw/                        # исходный CSV (в git только указатель .dvc)
 │   └── processed/                  # train.csv и test.csv, выходы стадии prepare
-├── models/                         # model.joblib, выход стадии train (в git только через dvc.lock)
+├── models/                         # модели и предобработка, выходы стадий (в git только через dvc.lock)
 ├── reports/
 │   ├── validation.json             # результат каждой проверки стадии validate
-│   ├── eda.md                      # разведочный анализ: выводы и решения для модели
-│   ├── figures/                    # графики стадии eda
-│   ├── metrics.json                # параметры и метрики лучшей модели
-│   └── roc_curve.png               # ROC-кривая лучшей модели на тестовой выборке
+│   ├── eda.md, figures/            # разведочный анализ: выводы и графики
+│   ├── metrics.json, roc_curve.png # базовая модель: параметры, метрики, ROC-кривая
+│   ├── nn_metrics.json, nn_roc_curve.png  # нейросеть: архитектуры, метрики, ROC-кривая
+│   ├── onnx_validation.json        # проверка конвертации в ONNX
+│   ├── quantization.json           # сравнение модели до и после квантования
+│   └── benchmark/                  # замеры скорости инференса
 ├── src/credit_default/
 │   ├── config.py                   # пути проекта и чтение params.yaml
-│   ├── data/validation.py          # стадия validate: правила Great Expectations
-│   ├── data/make_dataset.py        # стадия prepare: загрузка, очистка, разбиение
-│   ├── analysis/eda.py             # стадия eda: графики по обучающей выборке
+│   ├── data/                       # стадии validate и prepare
+│   ├── analysis/eda.py             # стадия eda
 │   ├── features/build_features.py  # доменные признаки
-│   ├── models/pipeline.py          # sklearn Pipeline: признаки, предобработка, классификатор
-│   ├── models/evaluate.py          # метрики и ROC-кривая
-│   ├── models/train.py             # стадия train: GridSearchCV и MLflow
-│   ├── api/schemas.py              # схемы запроса и ответа API
-│   └── api/app.py                  # приложение FastAPI: /health, /predict
+│   ├── models/                     # предобработка и Pipeline, метрики, стадия train
+│   ├── nn/network.py               # архитектура сети, сохранение и загрузка весов
+│   ├── nn/train.py                 # стадия train_nn
+│   ├── nn/export.py                # стадия export_onnx: экспорт и проверка конвертации
+│   ├── nn/quantize.py              # стадия quantize
+│   ├── nn/runtime.py               # инференс через ONNX Runtime, без PyTorch
+│   ├── benchmark/inference.py      # замер скорости инференса
+│   └── api/                        # сервис: приложение, схемы, загрузка модели, настройки,
+│                                   # метрики, кеш, журнал
+├── frontend/app.py                 # веб-форма Streamlit
+├── deploy/docker/                  # Dockerfile сервиса и веб-формы
+├── compose.yaml                    # сервис, веб-форма и Redis
 ├── examples/client.json            # пример запроса к /predict
-├── scripts/                        # сборка и запуск Docker-образа (.ps1 и .sh)
-├── Dockerfile, .dockerignore       # образ сервиса
-├── tests/                          # unit-тесты
+├── tests/                          # тесты
 ├── dvc.yaml, dvc.lock              # описание пайплайна и зафиксированные хэши
-├── params.yaml                     # параметры стадий, включая сетки гиперпараметров
+├── params.yaml                     # параметры стадий
 ├── .env.example                    # переменные для сервера MLflow на DagsHub
 └── pyproject.toml, poetry.lock     # зависимости и настройки инструментов
 ```
 
-Код оформлен пакетом `credit_default` внутри `src/`. Пакет устанавливается в окружение, поэтому импорты одинаково работают в тестах и стадиях DVC без правки `sys.path`. Анализ данных оформляется скриптами `.py`, а не ноутбуками: скрипты проверяют ruff, mypy и CI, а результаты воспроизводятся одной командой.
+Код оформлен пакетом `credit_default` внутри `src/`. Пакет устанавливается в окружение, поэтому импорты одинаково работают в тестах и стадиях DVC без правки `sys.path`. Анализ данных оформляется скриптами `.py`, а не ноутбуками: скрипты проверяют ruff, mypy и CI, а результаты воспроизводятся одной командой. Код нейросети вынесен в подпакет `nn`, и сервису из него нужен только модуль `nn/runtime.py`: он не импортирует PyTorch, поэтому образ сервиса обходится без него.
 
 ## Установка
 
@@ -125,7 +151,19 @@ cd MLOps_DeliveryAndDeploy_SessionProject
 poetry install
 ```
 
-`poetry install` ставит все группы зависимостей: основную (pandas, scikit-learn, joblib, PyYAML, FastAPI, uvicorn), на которой работает API, `train` (DVC, matplotlib, Great Expectations, MLflow), `test` (pytest, httpx) и `lint` (ruff, mypy, pre-commit). Отдельные группы ставятся флагом `--only`, например `poetry install --only main,train,test`.
+`poetry install` ставит все группы зависимостей:
+
+| Группа | Состав | Для чего |
+|---|---|---|
+| основная | pandas, scikit-learn, joblib, PyYAML, FastAPI, uvicorn, ONNX Runtime, prometheus-client, redis | сервис |
+| `train` | matplotlib, Great Expectations, MLflow, python-dotenv | стадии пайплайна |
+| `dvc` | DVC | пайплайн и загрузка данных |
+| `nn` | PyTorch (сборка для CPU), onnx, onnxscript | обучение сети и экспорт в ONNX |
+| `frontend` | Streamlit, httpx | веб-форма |
+| `test` | pytest, pytest-cov, httpx, fakeredis | тесты |
+| `lint` | ruff, mypy, pre-commit | проверки кода |
+
+Отдельные группы ставятся флагом `--only`, например `poetry install --only main,train,dvc`.
 
 ## Данные
 
@@ -142,7 +180,7 @@ poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull
 ```
 
-`dvc pull` скачивает исходный CSV, готовые `train.csv` и `test.csv` и обученную модель `models/model.joblib`.
+`dvc pull` скачивает 8 файлов: исходный CSV, готовые `train.csv` и `test.csv`, базовую модель `model.joblib`, предобработку `preprocessor.joblib`, веса сети `mlp.pt` и модели `model.onnx` и `model.int8.onnx`.
 
 **Способ 2. Без аккаунта DagsHub.** Скачать `UCI_Credit_Card.csv` с Kaggle по ссылке выше, положить в `data/raw/` и собрать выборки заново:
 
@@ -150,14 +188,15 @@ poetry run dvc pull
 poetry run dvc repro
 ```
 
-Файл с Kaggle совпадает с версией в DVC по MD5. `dvc repro` выполняет `prepare` и `train` (около двух минут), а `validate` и `eda` пропускает: их результаты уже есть в git. Модель обучается заново, runs записываются в локальный MLflow. В проверочном прогоне на свежем клоне выборки, модель и метрики совпали с версией в хранилище DVC побайтно.
+Файл с Kaggle совпадает с версией в DVC по MD5. `dvc repro` выполняет `prepare`, `train`, `train_nn`, `export_onnx` и `quantize`, а `validate` и `eda` пропускает: их результаты уже есть в git. Модели обучаются заново, runs записываются в локальный MLflow.
 
 ## Пайплайн
 
 ```bash
 poetry run dvc repro     # пересчитать устаревшие стадии
 poetry run dvc status    # показать, что изменилось с последнего запуска
-poetry run dvc dag       # граф стадий: validate → prepare → eda и prepare → train
+poetry run dvc dag       # граф стадий: validate → prepare → eda, prepare → train,
+                         # prepare → train_nn → export_onnx → quantize
 ```
 
 Стадия `validate` (`src/credit_default/data/validation.py`) проверяет исходный CSV набором из 70 правил Great Expectations:
@@ -169,7 +208,6 @@ poetry run dvc dag       # граф стадий: validate → prepare → eda �
 - категории: `SEX` 1–2, `EDUCATION` 0–6, `MARRIAGE` 0–3, статусы `PAY_*` от −2 до 8, целевая переменная 0 или 1. Коды `EDUCATION` 0, 5, 6 и `MARRIAGE` 0 в описании набора отсутствуют, но приходят из источника, поэтому правила их допускают, а `prepare` перекодирует.
 
 Результат каждой проверки записывается в `reports/validation.json`. Если хотя бы одна проверка не прошла, команда завершается с кодом 1 и печатает названия упавших правил. `prepare` зависит от этого отчёта, поэтому DVC запускает стадии по порядку и при провале валидации не доходит до очистки. Проверку можно запустить и без DVC: `poetry run python -m credit_default.data.validation`.
-
 
 Стадия `prepare` (`src/credit_default/data/make_dataset.py`):
 
@@ -183,7 +221,7 @@ poetry run dvc dag       # граф стадий: validate → prepare → eda �
 
 Стадия `eda` (`src/credit_default/analysis/eda.py`) читает только `train.csv`, тестовая выборка в анализ не входит. Она сохраняет три графика в `reports/figures/`: баланс классов, распределения числовых признаков по классам и долю дефолтов по статусу последнего платежа `PAY_1`. Графики хранятся в git, а не в кэше DVC (`cache: false`), поэтому GitHub показывает их прямо в [reports/eda.md](reports/eda.md). После изменения данных или кода `dvc repro` строит графики заново.
 
-Стадия `train` (`src/credit_default/models/train.py`) обучает модель на `train.csv`. Модель собрана как sklearn Pipeline (`src/credit_default/models/pipeline.py`):
+Стадия `train` (`src/credit_default/models/train.py`) обучает базовую модель на `train.csv`. Модель собрана как sklearn Pipeline (`src/credit_default/models/pipeline.py`):
 
 1. Два доменных признака: `LIMIT_UTILIZATION` (доля использованного лимита в последнем месяце, `BILL_AMT1 / LIMIT_BAL`) и `MAX_DELAY` (максимальная просрочка за полгода по `PAY_1…6`). Обоснование признаков приведено в [reports/eda.md](reports/eda.md).
 2. Предобработка: числовые колонки заполняются медианой и масштабируются, категориальные `SEX`, `EDUCATION`, `MARRIAGE` заполняются модой и кодируются one-hot. Неизвестная категория на инференсе кодируется нулями.
@@ -199,7 +237,7 @@ GridSearchCV перебирает сетки из `params.yaml` на страт�
 - `reports/metrics.json`: модель, параметры, ROC-AUC на кросс-валидации и метрики на test;
 - `reports/roc_curve.png`: ROC-кривая на test.
 
-Метрики и график хранятся в git (`cache: false`), поэтому результат виден без запуска.
+Метрики и график хранятся в git (`cache: false`), поэтому результат виден без запуска. Стадии нейросети описаны в разделе «Нейросетевая модель, ONNX и квантование».
 
 ## Эксперименты MLflow
 
@@ -227,9 +265,76 @@ poetry run mlflow ui     # http://127.0.0.1:5000, переключатель Mod
 
 Чтобы писать на свой сервер MLflow, нужно скопировать `.env.example` в `.env` и заполнить адрес, логин и токен. `train` читает `.env` при запуске, сам файл в git не попадает.
 
+## Нейросетевая модель, ONNX и квантование
+
+Стадия `train_nn` (`src/credit_default/nn/train.py`) обучает многослойный перцептрон на PyTorch. Предобработка та же, что у базовой модели: доменные признаки, медиана и масштабирование для чисел, мода и one-hot для категорий. Она сохраняется отдельно в `models/preprocessor.joblib` и даёт 31 признак на входе сети. От `train.csv` отделяется 15 % на валидацию со стратификацией по целевой переменной, предобработка обучается на оставшейся части.
+
+Сеть состоит из блоков Linear → ReLU → Dropout (линейный слой, функция активации, случайное отключение 20 % нейронов при обучении) и одного выходного логита. Функция потерь: бинарная кросс-энтропия на логитах, оптимизатор Adam (шаг 0,001, weight decay, то есть штраф за величину весов, 0,0001), батч 256. Обучение останавливается, когда ROC-AUC на валидации не растёт 8 эпох подряд, в сети остаются веса лучшей эпохи. Стадия перебирает три архитектуры из `params.yaml` с одним и тем же начальным значением генератора случайных чисел:
+
+| Архитектура | Скрытые слои | Параметров | ROC-AUC, валидация | Эпох до остановки |
+|---|---|---|---|---|
+| `small` | 32, 16 | 1 569 | 0,7976 | 54 |
+| `medium` | 128, 64 | 12 417 | 0,7958 | 27 |
+| `large` | 256, 128, 64 | 49 409 | 0,7952 | 17 |
+
+Лучший результат на валидации у архитектуры `small`; три архитектуры различаются не больше чем на 0,0025. На test она даёт ROC-AUC 0,771, Precision 0,685, Recall 0,333 и F1 0,448 при пороге 0,5. У случайного леса на той же выборке 0,777, 0,671, 0,354 и 0,464.
+
+Запуск записывает в MLflow эксперимент [credit-default-nn](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/1): родительский run с параметрами, метриками на test и ROC-кривой и вложенный run на каждую архитектуру с `train_loss` и `val_roc_auc` по эпохам. Выходы стадии: `models/preprocessor.joblib`, `models/mlp.pt`, `reports/nn_metrics.json`, `reports/nn_roc_curve.png`.
+
+Стадия `export_onnx` (`src/credit_default/nn/export.py`) экспортирует сеть с сигмоидой на выходе в `models/model.onnx`. Размер батча в графе динамический. После экспорта стадия проверяет конвертацию:
+
+- граф проходит `onnx.checker`;
+- вероятности PyTorch и ONNX Runtime на 5 993 строках test расходятся не больше чем на допуск `tolerance` из `params.yaml` (1e-5);
+- классы при пороге 0,5 совпадают;
+- модель принимает батч из одной строки.
+
+Результат записывается в [reports/onnx_validation.json](reports/onnx_validation.json): максимальное расхождение вероятностей 1,2e-07, расхождений классов нет. Если проверка не прошла, команда завершается с кодом 1, и DVC не доходит до квантования. Проверку можно запустить и без DVC: `poetry run python -m credit_default.nn.export`.
+
+Стадия `quantize` (`src/credit_default/nn/quantize.py`) применяет динамическое квантование ONNX Runtime: веса линейных слоёв переводятся из FP32 (32-битные числа с плавающей точкой) в INT8, активации квантуются во время инференса. Сравнение на test записывается в [reports/quantization.json](reports/quantization.json):
+
+| Модель | Размер файла, байт | ROC-AUC | Precision | Recall | F1 |
+|---|---|---|---|---|---|
+| `model.onnx`, FP32 | 19 318 | 0,7709 | 0,6848 | 0,3326 | 0,4477 |
+| `model.int8.onnx`, INT8 | 12 381 | 0,7697 | 0,6895 | 0,3265 | 0,4432 |
+
+Файл после квантования занимает 64 % исходного. Вероятности расходятся в среднем на 0,006 и максимум на 0,070, класс меняется у 16 клиентов из 5 993. Сервис по умолчанию загружает модель FP32: у сети из 1 569 параметров квантование не ускоряет инференс (см. «Производительность»), а часть прогнозов меняет. Модель INT8 лежит в образе рядом и подключается переменной `MODEL_PATH`.
+
+## Производительность
+
+Скрипт `src/credit_default/benchmark/inference.py` замеряет время одного вызова модели в PyTorch, ONNX Runtime FP32 и ONNX Runtime INT8 для трёх архитектур при батчах 1, 64 и 4096. Сети создаются со случайными весами на 31 признак: скорость от значений весов не зависит, поэтому замер не требует данных. На каждый замер приходится 20 прогревочных и 200 измеряемых вызовов, в отчёт идут медиана и 95-й перцентиль.
+
+```bash
+poetry run python -m credit_default.benchmark.inference                 # CPU: один поток и все ядра
+poetry run python -m credit_default.benchmark.inference --device cuda   # GPU
+```
+
+Результаты лежат в [reports/benchmark/](reports/benchmark/): `inference_cpu.json` (ноутбук, Intel Core i7-1165G7), `inference_colab_cpu.json` и `inference_colab_gpu.json` (Google Colab, видеокарта Tesla T4). Медиана времени вызова в миллисекундах, CPU ноутбука в один поток и GPU в Colab:
+
+| Архитектура | Батч | PyTorch, CPU | ONNX FP32, CPU | ONNX INT8, CPU | PyTorch, GPU | ONNX FP32, GPU |
+|---|---|---|---|---|---|---|
+| `small` | 1 | 0,046 | 0,014 | 0,019 | 0,186 | 0,107 |
+| `small` | 4096 | 0,245 | 0,285 | 0,309 | 0,192 | 0,280 |
+| `large` | 1 | 0,067 | 0,017 | 0,022 | 0,239 | 0,118 |
+| `large` | 4096 | 3,963 | 4,955 | 2,210 | 0,427 | 0,457 |
+
+Квантованная модель на GPU не замеряется: целочисленные операторы ONNX Runtime там не ускоряются. Размер файла ONNX после квантования зависит от архитектуры:
+
+| Архитектура | FP32, байт | INT8, байт | Доля от исходного |
+|---|---|---|---|
+| `small` | 19 318 | 12 381 | 0,64 |
+| `medium` | 62 724 | 23 673 | 0,38 |
+| `large` | 214 857 | 64 800 | 0,30 |
+
+Что следует из замеров:
+
+- На одиночном запросе ONNX Runtime на CPU отвечает за 0,014 мс: в 3,3 раза быстрее PyTorch на том же CPU и в 7,6 раза быстрее ONNX Runtime на GPU. Время на GPU почти не зависит от размера сети и батча до 64 строк: его определяют накладные расходы обращения к видеокарте.
+- GPU выигрывает на больших батчах крупной сети: для `large` при батче 4096 это 0,43–0,46 мс против 3,8–4,9 мс на CPU той же машины Colab.
+- Квантование ускоряет крупную сеть на больших батчах (2,21 мс против 4,96 мс у FP32), а выбранную сеть `small` замедляет при любом размере батча.
+- Для онлайн-скоринга по одному клиенту подходит ONNX FP32 на CPU. GPU оправдан для пакетного пересчёта, если сеть станет крупнее.
+
 ## API
 
-API отдаёт прогноз модели из `models/model.joblib`. Файл появляется после `dvc pull` или `dvc repro`, другой путь задаёт переменная `MODEL_PATH`. Без файла модели сервис не запускается и сообщает, как его получить.
+Сервис отдаёт прогноз модели, путь к которой задаёт переменная `MODEL_PATH`. Файл `.onnx` загружается в ONNX Runtime вместе с предобработкой из `PREPROCESSOR_PATH`, любой другой файл читается как Pipeline из joblib. Файлы появляются после `dvc pull` или `dvc repro`. Без модели или предобработки сервис не запускается и сообщает, как их получить.
 
 ```bash
 poetry run uvicorn credit_default.api.app:app --port 8000
@@ -237,8 +342,10 @@ poetry run uvicorn credit_default.api.app:app --port 8000
 
 | Метод | Путь | Ответ |
 |---|---|---|
-| GET | `/health` | `{"status": "ok"}`, когда сервис запущен и модель загружена |
+| GET | `/health` | `{"status": "ok"}`, пока процесс сервиса жив |
+| GET | `/ready` | `{"status": "ready", "model_version": ...}`, когда модель загружена |
 | POST | `/predict` | класс (`1`, если вероятность дефолта не меньше 0,5) и вероятность дефолта |
+| GET | `/metrics` | метрики в текстовом формате Prometheus |
 | GET | `/docs` | интерактивная документация Swagger UI |
 
 Запрос к `/predict` содержит 23 признака клиента с теми же именами, что в очищенных данных (`PAY_1…6`, а не `PAY_0`). Пример лежит в `examples/client.json`. В PowerShell:
@@ -247,7 +354,7 @@ poetry run uvicorn credit_default.api.app:app --port 8000
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
 ```
 
-Ответ: `{"prediction":0,"probability":0.12505013040381596}`. Последние знаки вероятности могут отличаться между запусками: случайный лес считает деревья параллельно, и порядок сложения меняется.
+Ответ: `{"prediction":0,"probability":0.1254735291004181}`. Версия модели возвращается в заголовке `X-Model-Version`, идентификатор запроса в заголовке `X-Request-ID`. Если клиент прислал свой `X-Request-ID`, сервис использует его.
 
 Схема запроса (`src/credit_default/api/schemas.py`) отклоняет недопустимые значения ответом 422 с описанием ошибки:
 
@@ -256,40 +363,80 @@ curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/jso
 - `SEX` 1–2, `EDUCATION` 1–4, `MARRIAGE` 1–3. Коды `EDUCATION` 0, 5, 6 и `MARRIAGE` 0 из исходных данных стадия `prepare` перекодирует в «прочее» (4 и 3), поэтому API ждёт уже перекодированные значения;
 - лишние поля, например `ID`, не принимаются.
 
-## Docker
+Настройки читаются из переменных окружения при старте:
 
-Образ содержит API, зависимости основной группы и модель, поэтому перед сборкой нужен файл `models/model.joblib` (`dvc pull` или `dvc repro`, см. «Данные»). Без него скрипт сборки останавливается и подсказывает, как получить модель.
+| Переменная | По умолчанию | Назначение |
+|---|---|---|
+| `MODEL_PATH` | `models/model.onnx` | файл основной модели |
+| `PREPROCESSOR_PATH` | `models/preprocessor.joblib` | предобработка для модели ONNX |
+| `MODEL_VERSION` | имя файла модели | метка версии в метриках, журнале, ключе кеша и заголовке ответа |
+| `SHADOW_MODEL_PATH` | не задана | файл теневой модели; без переменной теневой модели нет |
+| `SHADOW_MODEL_VERSION` | имя файла теневой модели | метка теневой модели в метриках и журнале |
+| `REDIS_URL` | не задана | адрес Redis; без переменной кеш выключен |
+| `CACHE_TTL_SECONDS` | 3600 | время жизни записи кеша |
 
-PowerShell:
+**Кеш.** Повторный запрос с теми же признаками отдаётся из Redis без расчёта модели. Ключ строится из версии модели и признаков, поэтому после выкладки новой модели прогнозы предыдущей не используются. Недоступный Redis считается промахом: сервис считает прогноз сам, а ответа кеша ждёт не дольше 0,2 секунды.
 
-```powershell
-.\scripts\docker_build.ps1
-.\scripts\docker_run.ps1
-curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
-docker stop credit-default-api
+**Теневая модель.** Если задан `SHADOW_MODEL_PATH`, вторая модель считает тот же запрос в фоне, после отправки ответа. Клиент получает только прогноз основной модели. Совпадение классов и разность вероятностей двух моделей попадают в метрики и журнал, ошибка теневой модели на ответ не влияет.
+
+**Метрики.** `/metrics` отдаёт:
+
+- `http_requests_total`, `http_request_duration_seconds`: число и время запросов по методу, маршруту и коду ответа;
+- `predictions_total`, `prediction_probability`: прогнозы по классам и распределение вероятности по версии модели;
+- `model_inference_duration_seconds`: время расчёта модели;
+- `prediction_cache_requests_total`: попадания, промахи и ошибки кеша;
+- `shadow_predictions_total`, `shadow_probability_difference`: сравнение теневой модели с основной;
+- `model_info`: версии основной и теневой моделей.
+
+В метку маршрута попадает шаблон (`/predict`), а не адрес запроса, поэтому обращения к несуществующим адресам не создают новых рядов метрик.
+
+**Журнал.** Сервис и uvicorn пишут в stdout по одной строке JSON на событие. Запись о прогнозе содержит идентификатор запроса, версию модели, класс, вероятность и признак попадания в кеш:
+
+```json
+{"time": "2026-11-30T15:28:37.959+00:00", "level": "INFO", "logger": "credit_default.api.app", "message": "прогноз", "request_id": "e62e3b6819eb411280d86b2f37d3e21a", "model_version": "mlp-onnx-fp32", "prediction": 0, "probability": 0.1254735291004181, "cached": false}
 ```
 
-bash:
+Признаки клиента в журнал не пишутся. Запросы к `/health`, `/ready` и `/metrics` в журнал не попадают.
+
+## Веб-форма
+
+Форма на Streamlit (`frontend/app.py`) собирает 23 признака клиента, отправляет их в `POST /predict` и показывает вероятность дефолта, решение модели и её версию. Адрес сервиса задаёт переменная `BACKEND_URL`, по умолчанию `http://localhost:8000`.
 
 ```bash
-./scripts/docker_build.sh
-./scripts/docker_run.sh
-curl -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" -d @examples/client.json
-docker stop credit-default-api
+poetry run streamlit run frontend/app.py     # http://localhost:8501
 ```
 
-`docker_run` запускает контейнер `credit-default-api` в фоне, ждёт до 30 секунд ответа `/health` и печатает адрес API. Если сервис не поднялся, скрипт выводит логи контейнера и удаляет его. Другой порт задаётся параметром: `.\scripts\docker_run.ps1 -Port 8080` или `./scripts/docker_run.sh credit-default-api 8080`. Если PowerShell не разрешает запуск скриптов, достаточно один раз выполнить `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+## Docker
 
-Как устроен образ (`Dockerfile`):
+`compose.yaml` поднимает три контейнера: сервис (порт 8000), веб-форму (порт 8501) и Redis. Сервис запускается с моделью ONNX FP32 как основной (`mlp-onnx-fp32`), случайным лесом как теневой моделью (`rf-baseline`) и кешем. Перед сборкой нужны файлы моделей в `models/` (`dvc pull` или `dvc repro`, см. «Данные»).
 
-- база `python:3.12-slim`, та же версия Python, что в проекте и CI;
-- Poetry 2.4.1 ставится в отдельное окружение и устанавливает только основную группу из `poetry.lock`, поэтому версии пакетов совпадают с проверенными в CI, а DVC, MLflow, matplotlib и инструменты разработки в образ не попадают;
-- сначала копируются `pyproject.toml` и `poetry.lock`, потом код: при изменении кода Docker берёт слой с зависимостями из кэша;
-- кэш Poetry удаляется в том же слое, где ставятся пакеты;
-- сервис работает от пользователя без прав root;
-- `.dockerignore` пропускает в контекст сборки только нужные файлы, поэтому `.env` с токенами и данные в образ не попадают.
+```powershell
+docker compose up --build -d
+curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
+start http://127.0.0.1:8501
+docker compose down
+```
 
-Модель копируется в образ при сборке, поэтому после переобучения образ нужно собрать заново.
+Образ сервиса (`deploy/docker/backend.Dockerfile`) собирается в несколько стадий:
+
+1. `builder`: Poetry 2.4.1 ставит основную группу зависимостей из `poetry.lock`. Версии пакетов совпадают с проверенными в CI.
+2. Артефакты модели, один из двух вариантов по аргументу сборки `ARTIFACTS`:
+   - `dvc` (по умолчанию): в стадию ставится только группа `dvc`, и `dvc pull` скачивает модели и предобработку из хранилища по хэшам из `dvc.lock`. В образ попадает та версия моделей, которая зафиксирована в коммите;
+   - `local`: файлы берутся из папки `models/` контекста сборки. Этот вариант использует `compose.yaml`.
+3. `runtime`: в чистый `python:3.12-slim` копируются окружение, код и модели. Poetry, DVC, PyTorch и MLflow в итоговый образ не попадают, сервис работает от пользователя без прав root, состояние контейнера проверяет `HEALTHCHECK` по `/health`.
+
+Сборка с загрузкой моделей через DVC. Логин и токен DagsHub передаются секретами сборки и в слои образа не записываются:
+
+```powershell
+$env:DVC_USER = "<логин DagsHub>"
+$env:DVC_PASSWORD = "<токен DagsHub>"
+docker build -f deploy/docker/backend.Dockerfile --secret id=dvc_user,env=DVC_USER --secret id=dvc_password,env=DVC_PASSWORD -t credit-scoring-backend .
+docker run --rm -p 8000:8000 credit-scoring-backend
+```
+
+Образ веб-формы (`deploy/docker/frontend.Dockerfile`) собирается в две стадии: в первой Poetry ставит группу `frontend`, во вторую копируются окружение и код формы.
+
+Размер образа сервиса 669 МБ, веб-формы 687 МБ. `.dockerignore` пропускает в контекст сборки только перечисленные в нём файлы, поэтому `.env` с токенами и данные в образы не попадают. Модели копируются в образ при сборке, поэтому после переобучения образ сервиса собирается заново.
 
 ## Тесты и проверки кода
 
@@ -301,7 +448,7 @@ poetry run mypy                   # проверка типов (strict)
 poetry run pre-commit install     # те же проверки перед каждым коммитом
 ```
 
-CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
+CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 53 проверки) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
 
 ## Запуск на Windows
 
@@ -312,3 +459,5 @@ CI запускает три задания на каждый push в `main` и 
   ```
 
 - После `dvc repro` или `dvc pull` git может показать изменёнными `dvc.lock`, `.dvc`-файлы и `.gitignore` в папках с данными. DVC на Windows записывает их с CRLF, содержимое не меняется: `git diff --ignore-cr-at-eol` пуст.
+
+- `docker compose` запускается из PowerShell. В Git Bash сборка завершается ошибкой `additional privileges requested`, а пути вида `/app/...` в аргументах `docker run` оболочка превращает в пути Windows.

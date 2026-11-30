@@ -1,0 +1,230 @@
+{
+  "environment": {
+    "device": "cuda",
+    "processor": "x86_64",
+    "logical_cores": 1,
+    "gpu": "Tesla T4",
+    "torch": "2.14.1+cu130",
+    "onnxruntime": "1.32.0",
+    "onnxruntime_providers": [
+      "TensorrtExecutionProvider",
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ]
+  },
+  "models": [
+    {
+      "architecture": "small",
+      "hidden": [
+        32,
+        16
+      ],
+      "parameters": 1569,
+      "onnx_fp32_bytes": 17712,
+      "onnx_int8_bytes": 11637
+    },
+    {
+      "architecture": "medium",
+      "hidden": [
+        128,
+        64
+      ],
+      "parameters": 12417,
+      "onnx_fp32_bytes": 61118,
+      "onnx_int8_bytes": 22929
+    },
+    {
+      "architecture": "large",
+      "hidden": [
+        256,
+        128,
+        64
+      ],
+      "parameters": 49409,
+      "onnx_fp32_bytes": 212675,
+      "onnx_int8_bytes": 63768
+    }
+  ],
+  "results": [
+    {
+      "architecture": "small",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 1,
+      "median_ms": 0.18597599999736758,
+      "p95_ms": 0.3015947999898571,
+      "rows_per_s": 5377.037897439211
+    },
+    {
+      "architecture": "small",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 1,
+      "median_ms": 0.10697199999754048,
+      "p95_ms": 0.13525760000163697,
+      "rows_per_s": 9348.240661322516
+    },
+    {
+      "architecture": "small",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 64,
+      "median_ms": 0.19238400000176625,
+      "p95_ms": 0.27374220000666577,
+      "rows_per_s": 332667.99733560183
+    },
+    {
+      "architecture": "small",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 64,
+      "median_ms": 0.11211100000707575,
+      "p95_ms": 0.13523809998616795,
+      "rows_per_s": 570862.8055762657
+    },
+    {
+      "architecture": "small",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 4096,
+      "median_ms": 0.19187350001459436,
+      "p95_ms": 0.3317267499966192,
+      "rows_per_s": 21347398.153931882
+    },
+    {
+      "architecture": "small",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 4096,
+      "median_ms": 0.2799670000115384,
+      "p95_ms": 0.3046760500097889,
+      "rows_per_s": 14630295.712820403
+    },
+    {
+      "architecture": "medium",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 1,
+      "median_ms": 0.1993955000045844,
+      "p95_ms": 0.28774860000311264,
+      "rows_per_s": 5015.158315894835
+    },
+    {
+      "architecture": "medium",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 1,
+      "median_ms": 0.10649699999021323,
+      "p95_ms": 0.21519490000514446,
+      "rows_per_s": 9389.935867600938
+    },
+    {
+      "architecture": "medium",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 64,
+      "median_ms": 0.265430499993613,
+      "p95_ms": 0.4361800000012295,
+      "rows_per_s": 241117.7313893468
+    },
+    {
+      "architecture": "medium",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 64,
+      "median_ms": 0.11741149999977551,
+      "p95_ms": 0.14380979998236396,
+      "rows_per_s": 545091.4092752616
+    },
+    {
+      "architecture": "medium",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 4096,
+      "median_ms": 0.22741650001023572,
+      "p95_ms": 0.3495147000052157,
+      "rows_per_s": 18011006.236643534
+    },
+    {
+      "architecture": "medium",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 4096,
+      "median_ms": 0.39051950000157376,
+      "p95_ms": 0.4172896999861562,
+      "rows_per_s": 10488592.75909012
+    },
+    {
+      "architecture": "large",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 1,
+      "median_ms": 0.23893100001259882,
+      "p95_ms": 0.2864286500113167,
+      "rows_per_s": 4185.308729077726
+    },
+    {
+      "architecture": "large",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 1,
+      "median_ms": 0.11790700000346988,
+      "p95_ms": 0.15675544998714483,
+      "rows_per_s": 8481.260654334103
+    },
+    {
+      "architecture": "large",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 64,
+      "median_ms": 0.2440825000036284,
+      "p95_ms": 0.3334309000010194,
+      "rows_per_s": 262206.42610202945
+    },
+    {
+      "architecture": "large",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 64,
+      "median_ms": 0.13682800000935913,
+      "p95_ms": 0.2356303499908563,
+      "rows_per_s": 467740.5209140114
+    },
+    {
+      "architecture": "large",
+      "format": "torch",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 4096,
+      "median_ms": 0.4269509999943466,
+      "p95_ms": 0.4579238000104624,
+      "rows_per_s": 9593606.760621797
+    },
+    {
+      "architecture": "large",
+      "format": "onnx_fp32",
+      "device": "cuda",
+      "threads": 1,
+      "batch": 4096,
+      "median_ms": 0.4566055000054803,
+      "p95_ms": 0.5462402499844643,
+      "rows_per_s": 8970544.594734052
+    }
+  ]
+}
