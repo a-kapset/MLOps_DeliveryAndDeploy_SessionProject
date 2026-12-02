@@ -25,7 +25,7 @@
 - мониторинг: Prometheus, Grafana с дашбордами сервиса и журналов, Loki, алерты по метрикам и журналам, runbook;
 - замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
-Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 56 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 57 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
 
 Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
@@ -55,7 +55,7 @@ poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull                  # 8 files fetched: исходный CSV, train.csv, test.csv, модели и предобработка
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 56 passed
+poetry run pytest                    # 57 passed
 docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
                                      # {"prediction":0,"probability":0.1254735291004181}
@@ -601,7 +601,7 @@ poetry run mypy                   # проверка типов (strict)
 poetry run pre-commit install     # те же проверки перед каждым коммитом
 ```
 
-CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 56 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
+CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 57 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
 
 ## Запуск на Windows
 
