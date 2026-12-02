@@ -27,6 +27,14 @@ class JsonFormatter(logging.Formatter):
 
 LOGGERS = ("credit_default", "uvicorn")
 
+LOGGING_CONFIG: dict[str, object] = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {"json": {"()": JsonFormatter}},
+    "handlers": {"stdout": {"class": "logging.StreamHandler", "formatter": "json", "stream": "ext://sys.stdout"}},
+    "loggers": {name: {"handlers": ["stdout"], "level": "INFO", "propagate": False} for name in LOGGERS},
+}
+
 
 def configure_logging() -> None:
     """Направляет журналы сервиса и uvicorn в stdout в формате JSON; повторный вызов не дублирует обработчик."""

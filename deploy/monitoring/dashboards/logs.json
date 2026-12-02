@@ -178,8 +178,8 @@
     },
     {
       "type": "stat",
-      "title": "Ошибок за период",
-      "description": "",
+      "title": "Ошибки",
+      "description": "Записи ERROR и CRITICAL за выбранный период",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -239,8 +239,8 @@
     },
     {
       "type": "stat",
-      "title": "Предупреждений за период",
-      "description": "",
+      "title": "Предупреждения",
+      "description": "Записи WARNING за выбранный период",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -304,8 +304,8 @@
     },
     {
       "type": "stat",
-      "title": "Медленных запросов (> 100 мс)",
-      "description": "",
+      "title": "Медленные > 100 мс",
+      "description": "Запросы дольше 100 мс по журналу за выбранный период",
       "datasource": {
         "type": "loki",
         "uid": "loki"
@@ -369,8 +369,8 @@
     },
     {
       "type": "stat",
-      "title": "Теневых прогнозов с другим классом",
-      "description": "",
+      "title": "Другой класс у тени",
+      "description": "Теневые прогнозы, класс которых не совпал с основной моделью, за выбранный период",
       "datasource": {
         "type": "loki",
         "uid": "loki"

@@ -2,6 +2,7 @@
 
 import json
 import logging
+import logging.config
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -13,7 +14,7 @@ from fastapi.testclient import TestClient
 from prometheus_client import REGISTRY
 from sklearn.dummy import DummyClassifier
 
-from credit_default.api.logs import JsonFormatter
+from credit_default.api.logs import LOGGERS, LOGGING_CONFIG, JsonFormatter
 from credit_default.models.pipeline import build_pipeline
 
 
@@ -93,3 +94,20 @@ def test_probe_endpoints_respond(client: TestClient, path: str) -> None:
     Разбиение на классы эквивалентности: проба живости и проба готовности.
     """
     assert client.get(path).status_code == 200
+
+
+def test_uvicorn_startup_lines_are_json(capsys: pytest.CaptureFixture[str]) -> None:
+    """Ловит текстовые строки uvicorn до старта приложения: в Loki они приходили без уровня и ломали разбор JSON.
+
+    Разбиение на классы эквивалентности: служебная запись uvicorn, выпущенная сразу после применения конфигурации.
+    """
+    saved = {name: logging.getLogger(name).__dict__.copy() for name in LOGGERS}
+    try:
+        logging.config.dictConfig(LOGGING_CONFIG)
+        logging.getLogger("uvicorn.error").info("Started server process [1]")
+        entry = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    finally:
+        for name, state in saved.items():
+            logging.getLogger(name).__dict__.update(state)
+
+    assert (entry["level"], entry["logger"]) == ("INFO", "uvicorn.error")
