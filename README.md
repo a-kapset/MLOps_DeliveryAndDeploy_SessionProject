@@ -21,9 +21,9 @@
 - сервис на FastAPI и ONNX Runtime: `POST /predict`, проверки состояния, метрики Prometheus, журнал в формате JSON, кеш прогнозов в Redis, теневая модель (считается параллельно с основной и на ответ не влияет);
 - веб-форма на Streamlit, которая обращается к сервису;
 - многостадийные Docker-образы сервиса, формы и обучения и `compose.yaml` для запуска сервиса и формы вместе с Redis;
-- замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте.
+- замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
-Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 53 проверки) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 54 проверки) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
 
 Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
@@ -37,7 +37,8 @@
 - [reports/nn_metrics.json](reports/nn_metrics.json) и [reports/nn_roc_curve.png](reports/nn_roc_curve.png): архитектуры, метрики и ROC-кривая нейросети;
 - [reports/onnx_validation.json](reports/onnx_validation.json): результат проверки конвертации в ONNX;
 - [reports/quantization.json](reports/quantization.json): сравнение модели до и после квантования;
-- [reports/benchmark/](reports/benchmark/): замеры скорости инференса на CPU и GPU;
+- [docs/benchmark.md](docs/benchmark.md): отчёт о производительности модели и сервиса, рекомендации по ресурсам;
+- [reports/benchmark/](reports/benchmark/): замеры скорости инференса на CPU и GPU и сводка нагрузочного теста;
 - эксперименты MLflow на DagsHub, вход не нужен: [credit-default](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/0) (2 родительских и 7 вложенных runs базовой модели) и [credit-default-nn](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/1) (1 родительский и 3 вложенных runs нейросети);
 - [запуски CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml).
 
@@ -52,7 +53,7 @@ poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull                  # 8 files fetched: исходный CSV, train.csv, test.csv, модели и предобработка
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 53 passed
+poetry run pytest                    # 54 passed
 docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
                                      # {"prediction":0,"probability":0.1254735291004181}
@@ -113,7 +114,7 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── nn_metrics.json, nn_roc_curve.png  # нейросеть: архитектуры, метрики, ROC-кривая
 │   ├── onnx_validation.json        # проверка конвертации в ONNX
 │   ├── quantization.json           # сравнение модели до и после квантования
-│   └── benchmark/                  # замеры скорости инференса
+│   └── benchmark/                  # замеры инференса и нагрузочного теста
 ├── src/credit_default/
 │   ├── config.py                   # пути проекта и чтение params.yaml
 │   ├── data/                       # стадии validate и prepare
@@ -126,10 +127,13 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── nn/quantize.py              # стадия quantize
 │   ├── nn/runtime.py               # инференс через ONNX Runtime, без PyTorch
 │   ├── benchmark/inference.py      # замер скорости инференса
+│   ├── benchmark/load.py           # нагрузочный тест сервиса в Docker
+│   ├── benchmark/load_test.py      # сценарий Locust
 │   └── api/                        # сервис: приложение, схемы, загрузка модели, настройки,
 │                                   # метрики, кеш, журнал
 ├── frontend/app.py                 # веб-форма Streamlit
 ├── deploy/docker/                  # Dockerfile сервиса, веб-формы и обучения
+├── docs/benchmark.md               # отчёт о производительности
 ├── compose.yaml                    # сервис, веб-форма и Redis
 ├── examples/client.json            # пример запроса к /predict
 ├── tests/                          # тесты
@@ -162,6 +166,7 @@ poetry install
 | `frontend` | Streamlit, httpx | веб-форма |
 | `test` | pytest, pytest-cov, httpx, fakeredis | тесты |
 | `lint` | ruff, mypy, pre-commit | проверки кода |
+| `load` | Locust | нагрузочный тест |
 
 Отдельные группы ставятся флагом `--only`, например `poetry install --only main,train,dvc`.
 
@@ -332,6 +337,15 @@ poetry run python -m credit_default.benchmark.inference --device cuda   # GPU
 - Квантование ускоряет крупную сеть на больших батчах (2,21 мс против 4,96 мс у FP32), а выбранную сеть `small` замедляет при любом размере батча.
 - Для онлайн-скоринга по одному клиенту подходит ONNX FP32 на CPU. GPU оправдан для пакетного пересчёта, если сеть станет крупнее.
 
+Нагрузочный тест (`src/credit_default/benchmark/load.py`) запускает образ сервиса с лимитами `--cpus` 0,5, 1 и 2, Locust отправляет запросы с 1, 4 и 16 пользователями:
+
+```powershell
+docker compose build backend
+poetry run python -m credit_default.benchmark.load
+```
+
+Один процесс сервиса с лимитом в одно ядро обрабатывает около 110 запросов в секунду, задержка без очереди 9 мс, память 150 МиБ. Второе ядро добавляет 9 %, лимит 0,5 CPU вдвое снижает пропускную способность. Из 8 мс обработки запроса 4,9 мс занимает предобработка scikit-learn, вызов сети 0,014 мс. Рекомендованные ресурсы пода: `requests` 500m CPU и 256Mi памяти, `limits` 1 CPU и 512Mi, масштабирование числом подов по загрузке CPU. Таблицы и методика приведены в [docs/benchmark.md](docs/benchmark.md).
+
 ## API
 
 Сервис отдаёт прогноз модели, путь к которой задаёт переменная `MODEL_PATH`. Файл `.onnx` загружается в ONNX Runtime вместе с предобработкой из `PREPROCESSOR_PATH`, любой другой файл читается как Pipeline из joblib. Файлы появляются после `dvc pull` или `dvc repro`. Без модели или предобработки сервис не запускается и сообщает, как их получить.
@@ -465,7 +479,7 @@ poetry run mypy                   # проверка типов (strict)
 poetry run pre-commit install     # те же проверки перед каждым коммитом
 ```
 
-CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 53 проверки) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
+CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 54 проверки) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
 
 ## Запуск на Windows
 

@@ -1,0 +1,120 @@
+{
+  "image": "credit-scoring-backend:local",
+  "host": {
+    "machine": "AMD64",
+    "processor": "Intel64 Family 6 Model 140 Stepping 1, GenuineIntel",
+    "system": "Windows"
+  },
+  "memory_limit": "1g",
+  "duration_seconds": 30,
+  "runs": [
+    {
+      "cpus": 0.5,
+      "users": 1,
+      "requests": 1639,
+      "failures": 0,
+      "rps": 55.8,
+      "p50_ms": 9.0,
+      "p95_ms": 58.0,
+      "p99_ms": 61.0,
+      "cpu_percent": 49.26,
+      "memory_mib": 148.1
+    },
+    {
+      "cpus": 0.5,
+      "users": 4,
+      "requests": 1379,
+      "failures": 0,
+      "rps": 47.0,
+      "p50_ms": 89.0,
+      "p95_ms": 110.0,
+      "p99_ms": 290.0,
+      "cpu_percent": 49.32,
+      "memory_mib": 149.4
+    },
+    {
+      "cpus": 0.5,
+      "users": 16,
+      "requests": 1471,
+      "failures": 0,
+      "rps": 50.5,
+      "p50_ms": 300.0,
+      "p95_ms": 420.0,
+      "p99_ms": 800.0,
+      "cpu_percent": 48.77,
+      "memory_mib": 152.0
+    },
+    {
+      "cpus": 1.0,
+      "users": 1,
+      "requests": 3247,
+      "failures": 0,
+      "rps": 111.5,
+      "p50_ms": 9.0,
+      "p95_ms": 10.0,
+      "p99_ms": 12.0,
+      "cpu_percent": 87.17,
+      "memory_mib": 148.6
+    },
+    {
+      "cpus": 1.0,
+      "users": 4,
+      "requests": 3177,
+      "failures": 0,
+      "rps": 108.1,
+      "p50_ms": 34.0,
+      "p95_ms": 54.0,
+      "p99_ms": 92.0,
+      "cpu_percent": 96.02,
+      "memory_mib": 149.5
+    },
+    {
+      "cpus": 1.0,
+      "users": 16,
+      "requests": 3201,
+      "failures": 0,
+      "rps": 108.9,
+      "p50_ms": 140.0,
+      "p95_ms": 200.0,
+      "p99_ms": 390.0,
+      "cpu_percent": 94.15,
+      "memory_mib": 151.7
+    },
+    {
+      "cpus": 2.0,
+      "users": 1,
+      "requests": 3276,
+      "failures": 0,
+      "rps": 111.3,
+      "p50_ms": 9.0,
+      "p95_ms": 10.0,
+      "p99_ms": 11.0,
+      "cpu_percent": 86.35,
+      "memory_mib": 148.5
+    },
+    {
+      "cpus": 2.0,
+      "users": 4,
+      "requests": 3411,
+      "failures": 0,
+      "rps": 115.9,
+      "p50_ms": 33.0,
+      "p95_ms": 44.0,
+      "p99_ms": 63.0,
+      "cpu_percent": 99.55,
+      "memory_mib": 149.4
+    },
+    {
+      "cpus": 2.0,
+      "users": 16,
+      "requests": 3473,
+      "failures": 0,
+      "rps": 118.4,
+      "p50_ms": 130.0,
+      "p95_ms": 180.0,
+      "p99_ms": 220.0,
+      "cpu_percent": 99.89,
+      "memory_mib": 152.0
+    }
+  ]
+}
