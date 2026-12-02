@@ -31,3 +31,6 @@ mlartifacts/
 .idea/
 .DS_Store
 Thumbs.db
+
+# Пароль Redis для оверлеев Kubernetes: в git попадает только файл-пример
+deploy/k8s/overlays/*/redis.env

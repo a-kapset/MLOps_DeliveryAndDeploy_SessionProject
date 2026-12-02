@@ -21,6 +21,7 @@
 - сервис на FastAPI и ONNX Runtime: `POST /predict`, проверки состояния, метрики Prometheus, журнал в формате JSON, кеш прогнозов в Redis, теневая модель (считается параллельно с основной и на ответ не влияет);
 - веб-форма на Streamlit, которая обращается к сервису;
 - многостадийные Docker-образы сервиса, формы и обучения и `compose.yaml` для запуска сервиса и формы вместе с Redis;
+- манифесты Kubernetes для окружений staging и production и скрипт развёртывания в локальный кластер kind;
 - замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
 Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 54 проверки) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
@@ -90,6 +91,8 @@ Runs этого запуска сохраняются в локальном MLfl
 | Redis | кеш прогнозов (хранилище «ключ-значение» в памяти) |
 | Streamlit | веб-форма для запроса прогноза |
 | Docker, Docker Compose | многостадийные образы сервиса и формы, совместный запуск с Redis |
+| Kubernetes, Kustomize, kind | оркестрация контейнеров, манифесты для окружений, локальный кластер |
+| Helm, Traefik, metrics-server | установка сторонних компонентов, Ingress-контроллер, метрики CPU для автомасштабирования |
 | MLflow | трекинг экспериментов: параметры, метрики, ROC-кривая и модель; сервер MLflow на DagsHub |
 | Great Expectations | правила валидации исходных данных |
 | DVC, DagsHub | версии данных и моделей, воспроизводимый пайплайн, удалённое хранилище |
@@ -133,6 +136,9 @@ Runs этого запуска сохраняются в локальном MLfl
 │                                   # метрики, кеш, журнал
 ├── frontend/app.py                 # веб-форма Streamlit
 ├── deploy/docker/                  # Dockerfile сервиса, веб-формы и обучения
+├── deploy/k8s/base/                # манифесты Kubernetes, общие для окружений
+├── deploy/k8s/overlays/            # staging и production
+├── deploy/kind/                    # локальный кластер kind и скрипты развёртывания
 ├── docs/benchmark.md               # отчёт о производительности
 ├── compose.yaml                    # сервис, веб-форма и Redis
 ├── examples/client.json            # пример запроса к /predict
@@ -469,6 +475,59 @@ docker run --rm -e DVC_USER -e DVC_PASSWORD credit-scoring-trainer validate
 
 Размер образа сервиса 669 МБ, веб-формы 687 МБ, обучения 2,3 ГБ: в нём PyTorch, MLflow, Great Expectations и DVC. `.dockerignore` пропускает в контекст сборки только перечисленные в нём файлы, поэтому `.env` с токенами и данные в образы не попадают. Модели копируются в образ при сборке, поэтому после переобучения образ сервиса собирается заново.
 
+## Kubernetes
+
+Манифесты лежат в `deploy/k8s/` и собираются Kustomize (инструмент сборки манифестов из общей основы и наложений для окружений):
+
+- `base/`: общие объекты для всех окружений;
+- `overlays/staging/` и `overlays/production/`: пространство имён, теги образов, число реплик и Secret для каждого окружения.
+
+| Объект | Назначение |
+|---|---|
+| Deployment `backend` | сервис, 2 реплики, rolling update (`maxSurge: 1`, `maxUnavailable: 0`): новый под получает трафик только после проверки готовности, старый удаляется после этого |
+| Deployment `frontend`, `redis` | веб-форма и кеш прогнозов |
+| ConfigMap `backend-config`, `frontend-config` | пути к моделям, версии основной и теневой моделей, адрес сервиса для формы |
+| Secret `redis-auth` | пароль Redis; сервис собирает из него `REDIS_URL` |
+| Service `backend`, `frontend`, `redis` | адреса внутри кластера |
+| Ingress `credit-scoring` | вход снаружи: `/predict`, `/health`, `/ready`, `/docs`, `/openapi.json` ведут в сервис, остальные пути в веб-форму; `/metrics` наружу не открыт |
+| HorizontalPodAutoscaler `backend` | от 2 до 6 реплик по загрузке CPU, цель 70 % от requests |
+| PodDisruptionBudget `backend` | при обслуживании узлов остаётся хотя бы одна работающая реплика |
+| NetworkPolicy | по умолчанию запрещён весь трафик; разрешены DNS, Ingress-контроллер к сервису и форме, форма к сервису, сервис к Redis, сбор метрик из пространства `monitoring` |
+
+ConfigMap и Secret создаются генераторами Kustomize, к имени добавляется хэш содержимого. Изменение конфигурации меняет имя, и Deployment сам перезапускает поды через rolling update.
+
+Ресурсы сервиса взяты из нагрузочного теста ([docs/benchmark.md](docs/benchmark.md)): requests 500m CPU и 256Mi памяти, limits 1 CPU и 512Mi. Пробы: `startupProbe` и `readinessProbe` по `/ready`, `livenessProbe` по `/health`. Перед остановкой под ждёт 5 секунд (`preStop`), чтобы Ingress успел убрать его из маршрутов. Пространства имён создаются с уровнем Pod Security `restricted`: контейнеры работают от пользователя без прав root, без повышения привилегий, без Linux capabilities и с корневой файловой системой только для чтения.
+
+Overlay `production` поднимает минимум HPA до 3 реплик, максимум до 10, PDB до 2, веб-форму до 2 реплик. Адрес реестра образов и тег в нём заданы заглушками (`REGISTRY`, `IMAGE_TAG`), при развёртывании их подставляет `kustomize edit set image`.
+
+### Локальный кластер kind
+
+kind запускает кластер Kubernetes в контейнерах Docker. `deploy/kind/cluster.yaml` описывает три узла: управляющий и два рабочих. Порт 30080 Ingress-контроллера Traefik проброшен на `127.0.0.1:8080`. Скрипт `deploy/kind/up.ps1` (для Linux и Git Bash `deploy/kind/up.sh`) выполняет все шаги:
+
+1. Создаёт кластер, если его нет.
+2. Ставит из Helm-чартов Traefik 43.0.0 (Ingress-контроллер) и metrics-server 3.14.0 (метрики CPU для HPA).
+3. Собирает образы сервиса и формы из локальной папки `models/` и загружает их в узлы kind.
+4. Создаёт `deploy/k8s/overlays/staging/redis.env` со случайным паролем Redis, если файла нет. Файл в git не попадает, формат показан в `deploy/k8s/overlays/redis.env.example`.
+5. Применяет `kubectl apply -k deploy/k8s/overlays/staging`, ждёт завершения rollout и проверяет `/ready` через Ingress.
+
+Нужны Docker, kind, kubectl, Helm и модели в `models/` (`dvc pull` или `dvc repro`).
+
+```powershell
+.\deploy\kind\up.ps1
+curl.exe -X POST http://127.0.0.1:8080/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
+start http://127.0.0.1:8080/
+kubectl -n credit-scoring-staging get pods,hpa,pdb
+kind delete cluster --name credit-scoring
+```
+
+Развёртывание в пустой кластер занимает около двух минут, повторный запуск обновляет образы и перезапускает поды. Проверки на этом стенде:
+
+- запрос `/predict` через Ingress возвращает тот же прогноз, что `compose.yaml`, и заголовок `X-Model-Version`; повторный запрос попадает в кеш Redis;
+- сетевые политики: форма достаёт до сервиса, но не до Redis; сервис достаёт до Redis, но не до формы; выход в интернет закрыт для обоих;
+- смена версии модели и откат `kubectl rollout undo` под непрерывным потоком запросов: 1 362 запроса, все с ответом 200, ответы переключились с одной версии на другую;
+- `kubectl drain` второго узла при занятом первом не вытесняет последнюю реплику сервиса: PDB отклоняет вытеснение;
+- под нагрузкой Locust через Ingress HPA увеличил число реплик с 2 до 6.
+
 ## Тесты и проверки кода
 
 ```bash
@@ -490,5 +549,7 @@ CI запускает три задания на каждый push в `main` и 
   ```
 
 - После `dvc repro` или `dvc pull` git может показать изменёнными `dvc.lock`, `.dvc`-файлы и `.gitignore` в папках с данными. DVC на Windows записывает их с CRLF, содержимое не меняется: `git diff --ignore-cr-at-eol` пуст.
+
+- `kind load docker-image` в Docker Desktop с хранилищем образов containerd завершается ошибкой `content digest ... not found`. Скрипты развёртывания поэтому выгружают образы в архив (`docker save --platform linux/amd64`) и загружают его командой `kind load image-archive`.
 
 - `docker compose` запускается из PowerShell. В Git Bash сборка завершается ошибкой `additional privileges requested`, а пути вида `/app/...` в аргументах `docker run` оболочка превращает в пути Windows.

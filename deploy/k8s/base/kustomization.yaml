@@ -1,0 +1,26 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: credit-scoring
+    includeSelectors: false
+resources:
+  - backend.yaml
+  - frontend.yaml
+  - redis.yaml
+  - ingress.yaml
+  - network-policies.yaml
+configMapGenerator:
+  - name: backend-config
+    literals:
+      - MODEL_PATH=/app/models/model.onnx
+      - PREPROCESSOR_PATH=/app/models/preprocessor.joblib
+      - MODEL_VERSION=mlp-onnx-fp32
+      - SHADOW_MODEL_PATH=/app/models/model.joblib
+      - SHADOW_MODEL_VERSION=rf-baseline
+      - CACHE_TTL_SECONDS=3600
+  - name: frontend-config
+    literals:
+      - BACKEND_URL=http://backend:8000
+      - STREAMLIT_BROWSER_SERVER_ADDRESS=localhost
+      - STREAMLIT_SERVER_FILE_WATCHER_TYPE=none
