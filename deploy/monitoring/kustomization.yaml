@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: monitoring
+labels:
+  - pairs:
+      app.kubernetes.io/part-of: credit-scoring
+    includeSelectors: false
+resources:
+  - monitors.yaml
+  - alerts.yaml
+generatorOptions:
+  disableNameSuffixHash: true
+configMapGenerator:
+  - name: credit-scoring-dashboards
+    files:
+      - dashboards/service.json
+      - dashboards/logs.json
+    options:
+      labels:
+        grafana_dashboard: "1"
+      annotations:
+        grafana_folder: Credit scoring
+  - name: credit-scoring-loki-rules
+    files:
+      - credit-scoring.yaml=loki-rules.yaml
+    options:
+      labels:
+        loki_rule: "1"

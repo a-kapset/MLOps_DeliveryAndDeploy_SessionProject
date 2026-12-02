@@ -1,0 +1,90 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: credit-scoring
+spec:
+  groups:
+    - name: credit-scoring.service
+      rules:
+        - alert: CreditScoringBackendDown
+          expr: max by (namespace) (kube_deployment_status_replicas_available{deployment="backend", namespace=~"credit-scoring-.*"}) == 0
+          for: 1m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Нет ни одной готовой реплики сервиса в {{ $labels.namespace }}"
+            description: "Deployment backend не имеет доступных реплик больше минуты, /predict не отвечает."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringbackenddown
+        - alert: CreditScoringHighErrorRate
+          expr: |
+            sum by (namespace) (rate(http_requests_total{job="backend", status=~"5.."}[5m]))
+              / sum by (namespace) (rate(http_requests_total{job="backend"}[5m])) > 0.05
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Доля ответов 5xx в {{ $labels.namespace }} выше 5 %"
+            description: "Сейчас {{ $value | humanizePercentage }} запросов завершаются ошибкой сервера."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringhigherrorrate
+        - alert: CreditScoringHighLatency
+          expr: |
+            histogram_quantile(0.95,
+              sum by (namespace, le) (rate(http_request_duration_seconds_bucket{job="backend", path="/predict"}[5m]))
+            ) > 0.25
+          for: 10m
+          labels:
+            severity: warning
+          annotations:
+            summary: "p95 времени ответа /predict в {{ $labels.namespace }} выше 250 мс"
+            description: "p95 = {{ $value | humanizeDuration }}. При нагрузочном тесте p95 не превышал 200 мс даже при насыщении одной реплики."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringhighlatency
+        - alert: CreditScoringPodRestarts
+          expr: increase(kube_pod_container_status_restarts_total{namespace=~"credit-scoring-.*"}[15m]) > 2
+          labels:
+            severity: warning
+          annotations:
+            summary: "Контейнер {{ $labels.container }} пода {{ $labels.pod }} перезапускается"
+            description: "{{ $value | humanize }} перезапусков за 15 минут."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringpodrestarts
+        - alert: CreditScoringAutoscalerAtMax
+          expr: |
+            kube_horizontalpodautoscaler_status_current_replicas{namespace=~"credit-scoring-.*"}
+              >= kube_horizontalpodautoscaler_spec_max_replicas{namespace=~"credit-scoring-.*"}
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "HPA {{ $labels.horizontalpodautoscaler }} в {{ $labels.namespace }} работает на максимуме реплик"
+            description: "Число реплик 15 минут равно maxReplicas, запаса на рост нагрузки нет."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringautoscaleratmax
+        - alert: CreditScoringCacheErrors
+          expr: sum by (namespace) (rate(prediction_cache_requests_total{job="backend", result="error"}[5m])) > 0
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Кеш прогнозов в {{ $labels.namespace }} недоступен"
+            description: "Сервис отвечает без кеша: прогнозы верные, но каждый считается заново."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringcacheerrors
+    - name: credit-scoring.model
+      rules:
+        - alert: CreditScoringShadowDisagreement
+          expr: |
+            sum by (namespace) (rate(shadow_predictions_total{job="backend", agreement="different"}[30m]))
+              / sum by (namespace) (rate(shadow_predictions_total{job="backend", agreement=~"same|different"}[30m])) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Основная и теневая модели в {{ $labels.namespace }} расходятся"
+            description: "Класс не совпадает в {{ $value | humanizePercentage }} запросов за 30 минут (на test-выборке модели расходятся в 2,1 % случаев)."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringshadowdisagreement
+        - alert: CreditScoringShadowErrors
+          expr: sum by (namespace) (rate(shadow_predictions_total{job="backend", agreement="error"}[5m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Теневая модель в {{ $labels.namespace }} завершается ошибкой"
+            description: "Ответы клиентам не страдают, но сравнение моделей не ведётся."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringshadowerrors

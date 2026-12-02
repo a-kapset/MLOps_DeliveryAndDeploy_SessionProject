@@ -1,0 +1,31 @@
+groups:
+  - name: credit-scoring.logs
+    rules:
+      - alert: CreditScoringErrorLogs
+        expr: sum by (namespace) (count_over_time({app="backend", level=~"ERROR|CRITICAL"}[5m])) > 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "В журнале сервиса {{ $labels.namespace }} есть ошибки"
+          description: "{{ $value }} записей уровня ERROR или CRITICAL за 5 минут."
+          runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringerrorlogs
+      - alert: CreditScoringCacheUnavailableLogs
+        expr: sum by (namespace) (count_over_time({app="backend"} |= "кеш недоступен" [5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Сервис в {{ $labels.namespace }} пишет в журнал о недоступности кеша"
+          description: "{{ $value }} записей «кеш недоступен» за 5 минут."
+          runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringcacheerrors
+      - alert: CreditScoringClientErrorsSpike
+        expr: |
+          sum by (namespace) (count_over_time({app="backend"} | json | message="запрос обработан" | status >= 400 and status < 500 [5m])) > 50
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Клиенты сервиса в {{ $labels.namespace }} присылают некорректные запросы"
+          description: "{{ $value }} ответов 4xx за 5 минут по журналу запросов: возможна смена формата данных у клиента."
+          runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringclienterrorsspike

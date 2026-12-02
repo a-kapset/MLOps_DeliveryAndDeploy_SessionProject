@@ -22,9 +22,10 @@
 - веб-форма на Streamlit, которая обращается к сервису;
 - многостадийные Docker-образы сервиса, формы и обучения и `compose.yaml` для запуска сервиса и формы вместе с Redis;
 - манифесты Kubernetes для окружений staging и production и скрипт развёртывания в локальный кластер kind;
+- мониторинг: Prometheus, Grafana с дашбордами сервиса и журналов, Loki, алерты по метрикам и журналам, runbook;
 - замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
-Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 54 проверки) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 56 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
 
 Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
@@ -54,7 +55,7 @@ poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull                  # 8 files fetched: исходный CSV, train.csv, test.csv, модели и предобработка
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 54 passed
+poetry run pytest                    # 56 passed
 docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
                                      # {"prediction":0,"probability":0.1254735291004181}
@@ -93,6 +94,8 @@ Runs этого запуска сохраняются в локальном MLfl
 | Docker, Docker Compose | многостадийные образы сервиса и формы, совместный запуск с Redis |
 | Kubernetes, Kustomize, kind | оркестрация контейнеров, манифесты для окружений, локальный кластер |
 | Helm, Traefik, metrics-server | установка сторонних компонентов, Ingress-контроллер, метрики CPU для автомасштабирования |
+| Prometheus, Alertmanager, Grafana | сбор метрик, алерты, дашборды |
+| Loki, Grafana Alloy | централизованное хранение и сбор журналов |
 | MLflow | трекинг экспериментов: параметры, метрики, ROC-кривая и модель; сервер MLflow на DagsHub |
 | Great Expectations | правила валидации исходных данных |
 | DVC, DagsHub | версии данных и моделей, воспроизводимый пайплайн, удалённое хранилище |
@@ -139,7 +142,9 @@ Runs этого запуска сохраняются в локальном MLfl
 ├── deploy/k8s/base/                # манифесты Kubernetes, общие для окружений
 ├── deploy/k8s/overlays/            # staging и production
 ├── deploy/kind/                    # локальный кластер kind и скрипты развёртывания
+├── deploy/monitoring/              # значения Helm, алерты, дашборды, установка мониторинга
 ├── docs/benchmark.md               # отчёт о производительности
+├── docs/runbook.md                 # действия при алертах
 ├── compose.yaml                    # сервис, веб-форма и Redis
 ├── examples/client.json            # пример запроса к /predict
 ├── tests/                          # тесты
@@ -528,6 +533,64 @@ kind delete cluster --name credit-scoring
 - `kubectl drain` второго узла при занятом первом не вытесняет последнюю реплику сервиса: PDB отклоняет вытеснение;
 - под нагрузкой Locust через Ingress HPA увеличил число реплик с 2 до 6.
 
+## Мониторинг
+
+Мониторинг ставится в пространство имён `monitoring` из Helm-чартов, настройки лежат в `deploy/monitoring/`:
+
+| Компонент | Чарт | Роль |
+|---|---|---|
+| Prometheus, Alertmanager, Grafana, kube-state-metrics, node-exporter | kube-prometheus-stack 94.4.0 | метрики сервиса и кластера, алерты, дашборды |
+| Loki 3.7 | grafana-community/loki 21.6.4 | хранение журналов и алерты по журналам |
+| Grafana Alloy 1.22 | grafana/alloy 1.16.0 | сбор журналов всех подов через API Kubernetes |
+
+`kubectl apply -k deploy/monitoring` добавляет к ним объекты проекта:
+
+- ServiceMonitor `credit-scoring-backend`: Prometheus каждые 15 секунд собирает `/metrics` сервиса во всех окружениях. PodMonitor `traefik` собирает метрики Ingress-контроллера.
+- PrometheusRule `credit-scoring`: 8 алертов по метрикам.
+- ConfigMap с правилами Loki: 3 алерта по журналам. Sidecar Loki подхватывает их по метке `loki_rule`, ruler Loki отправляет сработавшие алерты в тот же Alertmanager.
+- ConfigMap с двумя дашбордами Grafana. Sidecar Grafana подхватывает их по метке `grafana_dashboard` и кладёт в папку «Credit scoring».
+
+Alloy разбирает JSON-журнал сервиса: уровень записи становится меткой `level`, а `request_id` и имя логгера сохраняются как структурированные метаданные Loki. По ним запрос находится без полнотекстового поиска. Traefik пишет журнал доступа в JSON, он тоже попадает в Loki.
+
+| Алерт | Источник | Условие | severity |
+|---|---|---|---|
+| `CreditScoringBackendDown` | метрики | нет готовых реплик сервиса 1 минуту | critical |
+| `CreditScoringHighErrorRate` | метрики | доля ответов 5xx выше 5 % за 5 минут | critical |
+| `CreditScoringHighLatency` | метрики | p95 `/predict` выше 250 мс 10 минут | warning |
+| `CreditScoringPodRestarts` | метрики | больше 2 перезапусков контейнера за 15 минут | warning |
+| `CreditScoringAutoscalerAtMax` | метрики | HPA на `maxReplicas` 15 минут | warning |
+| `CreditScoringCacheErrors` | метрики | ошибки обращения к Redis 2 минуты | warning |
+| `CreditScoringShadowDisagreement` | метрики | основная и теневая модели расходятся по классу в более чем 10 % запросов (на test 2,1 %) | warning |
+| `CreditScoringShadowErrors` | метрики | теневая модель завершается ошибкой | warning |
+| `CreditScoringErrorLogs` | журналы | записи уровня ERROR или CRITICAL | warning |
+| `CreditScoringCacheUnavailableLogs` | журналы | больше 10 записей «кеш недоступен» за 5 минут | warning |
+| `CreditScoringClientErrorsSpike` | журналы | больше 50 ответов 4xx за 5 минут по журналу запросов | warning |
+
+Пороги задержки и расхождения моделей взяты из нагрузочного теста и сравнения моделей на test-выборке. Что делать при каждом алерте, описано в [docs/runbook.md](docs/runbook.md), ссылка на раздел приходит в аннотации `runbook_url`.
+
+Дашборды:
+
+- «Credit scoring: сервис и модель»: готовые реплики, запросы в секунду, доли 5xx и 4xx, p50/p95/p99 времени ответа, прогнозы по классам, доля прогнозов «дефолт», средняя вероятность и её распределение, время расчёта модели, кеш, совпадение с теневой моделью, CPU и память подов относительно requests и limits, перезапуски;
+- «Credit scoring: журналы»: записи по уровням, коды ответа по журналу запросов, счётчики ошибок, предупреждений и медленных запросов, журнал с фильтром по тексту и `request_id`.
+
+Установка в кластер, где уже развёрнут сервис:
+
+```powershell
+.\deploy\monitoring\install.ps1
+```
+
+Grafana открывается на `http://grafana.localhost:8080` (логин `admin`, пароль скрипт печатает в конце), Prometheus на `http://prometheus.localhost:8080`, Alertmanager на `http://alertmanager.localhost:8080`. Имена `*.localhost` браузеры и curl направляют на `127.0.0.1` сами. Системный резолвер Windows их не знает, поэтому из других программ нужен заголовок `Host`. Стек занимает в кластере около 1,3 ГБ памяти (Grafana и Prometheus примерно по 470 МиБ, Loki 190 МиБ).
+
+Проверки на стенде:
+
+- Prometheus собирает метрики обеих реплик сервиса и Traefik, сетевая политика сервиса пропускает сбор из пространства `monitoring`;
+- остановка Redis под трафиком: в Alertmanager пришли `CreditScoringCacheErrors` по метрикам и `CreditScoringCacheUnavailableLogs` по журналам;
+- 30 % запросов без обязательного поля: `CreditScoringClientErrorsSpike` по журналам;
+- `kubectl scale deployment/backend --replicas=0`: `CreditScoringBackendDown` примерно через 2 минуты;
+- все запросы обоих дашбордов выполняются в Prometheus и Loki без ошибок.
+
+Мониторинг нашёл недостаток сервиса. При остановленном Redis p95 `/predict` вырос с 10 до 480 мс: каждый запрос дважды ждал таймаут подключения, при чтении кеша и при записи. Теперь после ошибки Redis кеш 30 секунд не опрашивается, такие обращения считаются в метрике с меткой `bypass`. С этим изменением p95 при остановленном Redis равен 22 мс.
+
 ## Тесты и проверки кода
 
 ```bash
@@ -538,7 +601,7 @@ poetry run mypy                   # проверка типов (strict)
 poetry run pre-commit install     # те же проверки перед каждым коммитом
 ```
 
-CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 54 проверки) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
+CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 56 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
 
 ## Запуск на Windows
 
