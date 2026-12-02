@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 import fakeredis
 import pandas as pd
@@ -10,7 +10,7 @@ import pytest
 import redis
 from fastapi.testclient import TestClient
 
-from credit_default.api.cache import cache_key
+from credit_default.api.cache import PredictionCache, cache_key
 
 
 @pytest.fixture
@@ -91,3 +91,53 @@ def test_cache_key_ignores_field_order() -> None:
     Разбиение на классы эквивалентности: один набор признаков в двух порядках.
     """
     assert cache_key("v1", {"AGE": 30, "SEX": 1}) == cache_key("v1", {"SEX": 1, "AGE": 30})
+
+
+class BrokenRedis:
+    """Клиент Redis, который всегда падает с ошибкой соединения и считает обращения."""
+
+    def __init__(self) -> None:
+        """Начинает счёт обращений с нуля."""
+        self.calls = 0
+
+    def get(self, key: str) -> bytes | None:
+        """Считает обращение и имитирует недоступный сервер."""
+        self.calls += 1
+        raise redis.ConnectionError("нет соединения")
+
+
+def broken_cache(now: list[float]) -> tuple[PredictionCache, BrokenRedis]:
+    """Возвращает кеш с недоступным Redis, паузой 30 секунд и часами, которые тест двигает вручную."""
+    client = BrokenRedis()
+    cache = PredictionCache(cast("redis.Redis", client), ttl_seconds=60, cooldown_seconds=30, clock=lambda: now[0])
+    return cache, client
+
+
+def test_cache_skips_redis_during_cooldown_after_error() -> None:
+    """Ловит отсутствие паузы после ошибки: каждый запрос ждал бы таймаут недоступного Redis.
+
+    Переходы состояний: доступен → ошибка → пауза; обращение внутри паузы не доходит до Redis.
+    """
+    now = [0.0]
+    cache, client = broken_cache(now)
+    cache.get("k")
+    now[0] = 29.9
+
+    cache.get("k")
+
+    assert client.calls == 1
+
+
+def test_cache_retries_redis_after_cooldown() -> None:
+    """Ловит паузу, которая не заканчивается: после восстановления Redis кеш оставался бы выключенным.
+
+    Переходы состояний: пауза → истечение паузы → новое обращение к Redis; граничное значение 30 секунд.
+    """
+    now = [0.0]
+    cache, client = broken_cache(now)
+    cache.get("k")
+    now[0] = 30.0
+
+    cache.get("k")
+
+    assert client.calls == 2
