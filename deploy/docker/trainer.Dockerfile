@@ -18,7 +18,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PATH="/app/.venv/bin:$PATH" \
     MPLBACKEND=Agg \
-    DVC_NO_ANALYTICS=1
+    DVC_NO_ANALYTICS=1 \
+    MLFLOW_DISABLE_AGENT_HINT=1
 RUN useradd --create-home --uid 1000 app \
     && mkdir -p /app/data/raw /app/data/processed /app/models /app/reports/figures /app/.dvc \
     && chown -R app:app /app
@@ -28,6 +29,7 @@ COPY --chown=app:app pyproject.toml params.yaml dvc.yaml dvc.lock .dvcignore ./
 COPY --chown=app:app .dvc/config .dvc/config
 COPY --chown=app:app src ./src
 COPY --chown=app:app data/raw/UCI_Credit_Card.csv.dvc data/raw/UCI_Credit_Card.csv.dvc
+COPY --chown=app:app reports/metrics.json reports/nn_metrics.json reports/
 COPY --chmod=755 deploy/docker/trainer-entrypoint.sh /usr/local/bin/trainer-entrypoint
 USER app
 RUN dvc config --local core.no_scm true

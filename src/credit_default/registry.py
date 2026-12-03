@@ -12,7 +12,7 @@ import json
 import subprocess
 import sys
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 import mlflow
@@ -76,7 +76,7 @@ def register(spec: ModelSpec, alias: str = CHALLENGER) -> str:
         mlflow.log_metrics(read_test_metrics(spec.metrics_path))
         mlflow.set_tags(tags)
     client = MlflowClient()
-    if not client.search_registered_models(filter_string=f"name = '{spec.name}'"):
+    if not registered(spec):
         client.create_registered_model(spec.name)
     version = client.create_model_version(
         spec.name, source=f"{run.info.artifact_uri}/{ARTIFACT_PATH}", run_id=run.info.run_id, tags=tags
@@ -97,6 +97,31 @@ def promote(spec: ModelSpec, version: str) -> str | None:
     return None if previous is None else str(previous)
 
 
+def ensure_champion(spec: ModelSpec) -> tuple[str, bool]:
+    """Возвращает номер версии champion; если его нет, регистрирует текущие файлы и делает их champion.
+
+    Нужен для пустого реестра (например, локального сервера MLflow): переобучению есть с чем сравнивать.
+    Второй флаг сообщает, была ли создана новая версия.
+    """
+    aliases = MlflowClient().get_registered_model(spec.name).aliases if registered(spec) else {}
+    if CHAMPION in aliases:
+        return str(aliases[CHAMPION]), False
+    version = register(spec, CHAMPION)
+    return version, True
+
+
+def registered(spec: ModelSpec) -> bool:
+    """Есть ли модель в реестре."""
+    return bool(MlflowClient().search_registered_models(filter_string=f"name = '{spec.name}'"))
+
+
+def from_directory(spec: ModelSpec, directory: Path) -> ModelSpec:
+    """Та же модель реестра, но файлы и метрики берутся из каталога, например из результата переобучения."""
+    return replace(
+        spec, files=tuple(directory / path.name for path in spec.files), metrics_path=directory / "metrics.json"
+    )
+
+
 def fetch(spec: ModelSpec, alias: str, destination: Path) -> list[Path]:
     """Скачивает файлы версии с алиасом в каталог и возвращает их пути."""
     destination.mkdir(parents=True, exist_ok=True)
@@ -111,9 +136,13 @@ def parse_args(argv: Sequence[str] | None) -> argparse.Namespace:
     register_parser = commands.add_parser("register", help="зарегистрировать текущие файлы модели")
     register_parser.add_argument("model", choices=MODELS)
     register_parser.add_argument("--alias", default=CHALLENGER)
+    register_parser.add_argument("--from-dir", type=Path, help="каталог с файлами модели и metrics.json")
+    register_parser.add_argument("--promote", action="store_true", help="сразу перенести champion на новую версию")
     promote_parser = commands.add_parser("promote", help="перенести алиас champion на версию")
     promote_parser.add_argument("model", choices=MODELS)
     promote_parser.add_argument("version")
+    ensure_parser = commands.add_parser("ensure-champion", help="зарегистрировать текущие файлы, если champion нет")
+    ensure_parser.add_argument("model", choices=MODELS)
     fetch_parser = commands.add_parser("fetch", help="скачать версию по алиасу")
     fetch_parser.add_argument("model", choices=MODELS)
     fetch_parser.add_argument("--alias", default=CHAMPION)
@@ -133,9 +162,18 @@ def main(argv: Sequence[str] | None = None) -> None:
     args = parse_args(argv)
     spec = MODELS[args.model]
     if args.command == "register":
-        print(f"registry: {spec.name} version={register(spec, args.alias)} alias={args.alias}")
+        source = from_directory(spec, args.from_dir) if args.from_dir else spec
+        version = register(source, args.alias)
+        previous = promote(spec, version) if args.promote else None
+        print(f"registry: {spec.name} version={version} alias={args.alias} promoted={args.promote}")
+        print(json.dumps({"version": version, "promoted": args.promote, "previous_champion": previous}))
     elif args.command == "promote":
-        print(f"registry: {spec.name} champion={args.version} previous={promote(spec, args.version)}")
+        previous = promote(spec, args.version)
+        print(f"registry: {spec.name} champion={args.version} previous={previous}")
+        print(json.dumps({"champion": args.version, "previous": previous}))
+    elif args.command == "ensure-champion":
+        version, created = ensure_champion(spec)
+        print(f"registry: {spec.name} champion={version} created={created}")
     else:
         files = fetch(spec, args.alias, args.dest)
         print(f"registry: {spec.name}@{args.alias} -> {', '.join(str(path) for path in files)}")

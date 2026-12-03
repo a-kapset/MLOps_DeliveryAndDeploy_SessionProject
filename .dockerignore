@@ -11,6 +11,8 @@
 !frontend/
 !deploy/docker/trainer-entrypoint.sh
 !data/raw/UCI_Credit_Card.csv.dvc
+!reports/metrics.json
+!reports/nn_metrics.json
 !models/model.onnx
 !models/model.int8.onnx
 !models/preprocessor.joblib
