@@ -1,4 +1,4 @@
-"""Приложение FastAPI: прогноз дефолта, проверки состояния, метрики Prometheus, кеш и теневая модель."""
+"""Приложение FastAPI: прогноз дефолта, проверки состояния, метрики Prometheus, A/B-тест, кеш и теневая модель."""
 
 import logging
 import time
@@ -9,12 +9,14 @@ from typing import Any
 
 import pandas as pd
 import redis
-from fastapi import BackgroundTasks, FastAPI, Request, Response
+from fastapi import BackgroundTasks, FastAPI, Header, Request, Response
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
+from credit_default.api.ab import assignment_key, choose_variant
 from credit_default.api.cache import PredictionCache, cache_key
 from credit_default.api.logs import configure_logging
 from credit_default.api.metrics import (
+    AB_ASSIGNMENTS,
     HTTP_DURATION,
     HTTP_REQUESTS,
     INFERENCE_DURATION,
@@ -47,7 +49,11 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     app.state.settings = settings
     app.state.model = load_predictor(settings.model_path, settings.preprocessor_path)
     app.state.shadow = None
+    app.state.ab_model = None
     MODEL_INFO.labels(settings.model_version, "primary").set(1)
+    if settings.ab_model_path is not None and settings.ab_share > 0:
+        app.state.ab_model = load_predictor(settings.ab_model_path, settings.preprocessor_path)
+        MODEL_INFO.labels(settings.ab_model_version, "ab").set(1)
     if settings.shadow_model_path is not None:
         app.state.shadow = load_predictor(settings.shadow_model_path, settings.preprocessor_path)
         MODEL_INFO.labels(settings.shadow_model_version, "shadow").set(1)
@@ -61,6 +67,8 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         "сервис запущен",
         extra={
             "model_version": settings.model_version,
+            "ab_model_version": settings.ab_model_version if app.state.ab_model is not None else None,
+            "ab_share": settings.ab_share,
             "shadow_model_version": settings.shadow_model_version or None,
             "cache": client is not None,
         },
@@ -152,38 +160,53 @@ def run_shadow(shadow: Predictor, version: str, features: dict[str, Any], probab
 
 
 @app.post("/predict")
-def predict(client: ClientFeatures, request: Request, response: Response, background: BackgroundTasks) -> Prediction:
+def predict(
+    client: ClientFeatures,
+    request: Request,
+    response: Response,
+    background: BackgroundTasks,
+    x_client_id: str | None = Header(default=None),
+) -> Prediction:
     """Возвращает вероятность дефолта клиента и класс при пороге THRESHOLD; версия модели — в заголовке X-Model-Version.
 
-    Повторный запрос с теми же признаками отдаётся из кеша. Теневая модель считается в фоне, после ответа.
+    При включённом A/B-тесте вариант выбирается по X-Client-ID (без него по признакам), поэтому клиент всегда
+    получает прогноз одной модели. Повторный запрос с теми же признаками отдаётся из кеша.
+    Теневая модель считается в фоне после ответа и сравнивается только с основной моделью (вариант a).
     """
     state = request.app.state
     settings: Settings = state.settings
     features = client.model_dump()
-    key = cache_key(settings.model_version, features)
+    model, version, variant = state.model, settings.model_version, "a"
+    if state.ab_model is not None:
+        variant = choose_variant(assignment_key(x_client_id, features), settings.ab_share)
+        if variant == "b":
+            model, version = state.ab_model, settings.ab_model_version
+        AB_ASSIGNMENTS.labels(variant, version).inc()
+    key = cache_key(version, features)
     probability = state.cache.get(key)
     cached = probability is not None
     if probability is None:
         start = time.perf_counter()
-        probability = float(state.model.predict_proba(pd.DataFrame([features]))[0])
-        INFERENCE_DURATION.labels(settings.model_version).observe(time.perf_counter() - start)
+        probability = float(model.predict_proba(pd.DataFrame([features]))[0])
+        INFERENCE_DURATION.labels(version).observe(time.perf_counter() - start)
         state.cache.set(key, probability)
     prediction = 1 if probability >= THRESHOLD else 0
-    PREDICTIONS.labels(settings.model_version, str(prediction)).inc()
-    PROBABILITY.labels(settings.model_version).observe(probability)
+    PREDICTIONS.labels(version, str(prediction)).inc()
+    PROBABILITY.labels(version).observe(probability)
     logger.info(
         "прогноз",
         extra={
             "request_id": request.state.request_id,
-            "model_version": settings.model_version,
+            "model_version": version,
+            "variant": variant,
             "prediction": prediction,
             "probability": probability,
             "cached": cached,
         },
     )
-    if state.shadow is not None:
+    if state.shadow is not None and variant == "a":
         background.add_task(
             run_shadow, state.shadow, settings.shadow_model_version, features, probability, request.state.request_id
         )
-    response.headers["X-Model-Version"] = settings.model_version
+    response.headers["X-Model-Version"] = version
     return Prediction(prediction=1 if prediction else 0, probability=probability)

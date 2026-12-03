@@ -17,3 +17,10 @@ secretGenerator:
   - name: redis-auth
     envs:
       - redis.env
+configMapGenerator:
+  - name: backend-config
+    behavior: merge
+    literals:
+      - AB_MODEL_PATH=/app/models/model.joblib
+      - AB_MODEL_VERSION=rf-baseline
+      - AB_SHARE=0.5

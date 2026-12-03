@@ -1,4 +1,4 @@
-"""Метрики Prometheus сервиса: HTTP-запросы, прогнозы, кеш и теневая модель."""
+"""Метрики Prometheus сервиса: HTTP-запросы, прогнозы, A/B-тест, кеш и теневая модель."""
 
 from prometheus_client import Counter, Gauge, Histogram
 
@@ -16,6 +16,7 @@ PROBABILITY = Histogram(
 INFERENCE_DURATION = Histogram(
     "model_inference_duration_seconds", "Время расчёта модели", ["model_version"], buckets=LATENCY_BUCKETS
 )
+AB_ASSIGNMENTS = Counter("ab_assignments_total", "Запросы по вариантам A/B-теста", ["variant", "model_version"])
 CACHE_REQUESTS = Counter("prediction_cache_requests_total", "Обращения к кешу прогнозов", ["result"])
 SHADOW_PREDICTIONS = Counter(
     "shadow_predictions_total", "Прогнозы теневой модели и совпадение класса с основной", ["model_version", "agreement"]

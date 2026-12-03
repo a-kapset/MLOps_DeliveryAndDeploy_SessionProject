@@ -26,9 +26,10 @@
 - манифесты Kubernetes для окружений staging и production и скрипт развёртывания в локальный кластер kind;
 - мониторинг: Prometheus, Grafana с дашбордами сервиса и журналов, Loki, алерты по метрикам и журналам, runbook;
 - контроль дрейфа (data drift и concept drift) и падения качества модели на Evidently: HTML-отчёты, метрики в Prometheus через Pushgateway, дашборд и алерты;
+- реестр моделей MLflow с алиасами `challenger` и `champion` и A/B-тест версий модели в сервисе с оценкой по размеченным клиентам;
 - замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
-Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 70 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX, сервис с кешем, метриками и теневой моделью, генерацию батчей и решения по дрейфу. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 79 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX, сервис с кешем, метриками, теневой моделью и A/B-тестом, генерацию батчей, решения по дрейфу, оценку A/B-теста и реестр моделей. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
 
 Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
@@ -44,6 +45,7 @@
 - [reports/quantization.json](reports/quantization.json): сравнение модели до и после квантования;
 - [docs/benchmark.md](docs/benchmark.md): отчёт о производительности модели и сервиса, рекомендации по ресурсам;
 - [reports/drift/summary.json](reports/drift/summary.json): результат проверки дрейфа трёх батчей с решением по каждому;
+- [reports/ab_test.json](reports/ab_test.json): результат A/B-теста нейросети и случайного леса на стенде kind;
 - [reports/benchmark/](reports/benchmark/): замеры скорости инференса на CPU и GPU и сводка нагрузочного теста;
 - эксперименты MLflow на DagsHub, вход не нужен: [credit-default](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/0) (2 родительских и 7 вложенных runs базовой модели) и [credit-default-nn](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/1) (1 родительский и 3 вложенных runs нейросети);
 - [запуски CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml).
@@ -59,7 +61,7 @@ poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull                  # 16 files fetched: исходный CSV, train.csv, test.csv, модели, предобработка, батчи и отчёты о дрейфе
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 70 passed
+poetry run pytest                    # 79 passed
 docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
                                      # {"prediction":0,"probability":0.1254735291004181}
@@ -134,7 +136,8 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── onnx_validation.json        # проверка конвертации в ONNX
 │   ├── quantization.json           # сравнение модели до и после квантования
 │   ├── benchmark/                  # замеры инференса и нагрузочного теста
-│   └── drift/                      # сводка проверки дрейфа (в git) и HTML-отчёты Evidently (в DVC)
+│   ├── drift/                      # сводка проверки дрейфа (в git) и HTML-отчёты Evidently (в DVC)
+│   └── ab_test.json                # результат A/B-теста
 ├── src/credit_default/
 │   ├── config.py                   # пути проекта и чтение params.yaml
 │   ├── data/                       # стадии validate и prepare
@@ -151,6 +154,8 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── benchmark/load_test.py      # сценарий Locust
 │   ├── monitoring/simulate.py      # стадия simulate_batches
 │   ├── monitoring/drift.py         # стадия drift: Evidently, решение, отправка в Pushgateway
+│   ├── monitoring/ab_test.py       # оценка A/B-теста по ответам сервиса
+│   ├── registry.py                 # реестр моделей MLflow: register, promote, fetch
 │   └── api/                        # сервис: приложение, схемы, загрузка модели, настройки,
 │                                   # метрики, кеш, журнал
 ├── frontend/app.py                 # веб-форма Streamlit
@@ -299,6 +304,19 @@ poetry run mlflow ui     # http://127.0.0.1:5000, переключатель Mod
 
 Чтобы писать на свой сервер MLflow, нужно скопировать `.env.example` в `.env` и заполнить адрес, логин и токен. `train` читает `.env` при запуске, сам файл в git не попадает.
 
+### Реестр моделей
+
+Версии моделей, которые выкладываются в сервис, хранятся в реестре MLflow на DagsHub: `credit-default-mlp` (ONNX-модель и предобработка) и `credit-default-rf` (Pipeline случайного леса). Версия получает алиас `challenger` при регистрации и `champion` при выкладке. Сервис и пайплайн переобучения ссылаются на алиас, номер версии им не нужен. К версии прикреплены метрики на тестовой выборке, MD5 файлов (тот же хэш DVC хранит в `dvc.lock`) и коммит git, из которого она собрана.
+
+```bash
+poetry run python -m credit_default.registry register mlp          # новая версия с алиасом challenger
+poetry run python -m credit_default.registry promote mlp 2         # champion на версию 2, печатает прежнюю для отката
+poetry run python -m credit_default.registry fetch mlp             # файлы champion в models/registry/
+poetry run python -m credit_default.registry fetch mlp --alias challenger
+```
+
+Сейчас в реестре по одной версии каждой модели с алиасами `challenger` и `champion`, файлы `champion` совпадают с выходами DVC по MD5. Runs регистрации лежат в эксперименте [credit-default-registry](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/2), версии на вкладке Models.
+
 ## Нейросетевая модель, ONNX и квантование
 
 Стадия `train_nn` (`src/credit_default/nn/train.py`) обучает многослойный перцептрон на PyTorch. Предобработка та же, что у базовой модели: доменные признаки, медиана и масштабирование для чисел, мода и one-hot для категорий. Она сохраняется отдельно в `models/preprocessor.joblib` и даёт 31 признак на входе сети. От `train.csv` отделяется 15 % на валидацию со стратификацией по целевой переменной, предобработка обучается на оставшейся части.
@@ -413,6 +431,9 @@ curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/jso
 | `MODEL_PATH` | `models/model.onnx` | файл основной модели |
 | `PREPROCESSOR_PATH` | `models/preprocessor.joblib` | предобработка для модели ONNX |
 | `MODEL_VERSION` | имя файла модели | метка версии в метриках, журнале, ключе кеша и заголовке ответа |
+| `AB_MODEL_PATH` | не задана | модель варианта b A/B-теста; без переменной теста нет |
+| `AB_MODEL_VERSION` | имя файла модели варианта b | метка версии варианта b |
+| `AB_SHARE` | 0 | доля клиентов варианта b, от 0 до 1 |
 | `SHADOW_MODEL_PATH` | не задана | файл теневой модели; без переменной теневой модели нет |
 | `SHADOW_MODEL_VERSION` | имя файла теневой модели | метка теневой модели в метриках и журнале |
 | `REDIS_URL` | не задана | адрес Redis; без переменной кеш выключен |
@@ -422,14 +443,17 @@ curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/jso
 
 **Теневая модель.** Если задан `SHADOW_MODEL_PATH`, вторая модель считает тот же запрос в фоне, после отправки ответа. Клиент получает только прогноз основной модели. Совпадение классов и разность вероятностей двух моделей попадают в метрики и журнал, ошибка теневой модели на ответ не влияет.
 
+**A/B-тест.** Если заданы `AB_MODEL_PATH` и ненулевая `AB_SHARE`, доля клиентов `AB_SHARE` получает прогноз второй модели (вариант b), остальные прогноз основной (вариант a). Вариант определяется хэшем SHA-256 от заголовка `X-Client-ID`, а без заголовка от признаков клиента. Поэтому клиент всегда получает прогноз одной модели, и все реплики назначают ему один и тот же вариант. Версия обслужившей модели приходит в `X-Model-Version`, вариант пишется в журнал и в метрику `ab_assignments_total`. Теневая модель сравнивается только с вариантом a.
+
 **Метрики.** `/metrics` отдаёт:
 
 - `http_requests_total`, `http_request_duration_seconds`: число и время запросов по методу, маршруту и коду ответа;
 - `predictions_total`, `prediction_probability`: прогнозы по классам и распределение вероятности по версии модели;
 - `model_inference_duration_seconds`: время расчёта модели;
 - `prediction_cache_requests_total`: попадания, промахи и ошибки кеша;
+- `ab_assignments_total`: запросы по вариантам A/B-теста;
 - `shadow_predictions_total`, `shadow_probability_difference`: сравнение теневой модели с основной;
-- `model_info`: версии основной и теневой моделей.
+- `model_info`: версии основной модели, модели варианта b и теневой модели.
 
 В метку маршрута попадает шаблон (`/predict`), а не адрес запроса, поэтому обращения к несуществующим адресам не создают новых рядов метрик.
 
@@ -665,6 +689,25 @@ poetry run python -m credit_default.monitoring.drift data\monitoring\stable.csv
 
 Проверено на стенде kind: после отправки трёх батчей `CreditScoringDataDrift` сработал на `covariate_shift`, `CreditScoringPerformanceDecay` и `CreditScoringConceptDrift` на `concept_shift`, на `stable` алертов нет. Все 16 запросов дашборда выполняются без ошибок.
 
+## A/B-тест версий модели
+
+В окружении staging A/B-тест включён: половина клиентов получает прогноз нейросети (`mlp-onnx-fp32`, вариант a), половина прогноз случайного леса (`rf-baseline`, вариант b). Настройка лежит в overlay staging (`AB_MODEL_PATH`, `AB_MODEL_VERSION`, `AB_SHARE=0.5`).
+
+Оценка эксперимента (`src/credit_default/monitoring/ab_test.py`) отправляет в сервис всех 5 993 клиентов тестовой выборки с `X-Client-ID`, по заголовку `X-Model-Version` раскладывает ответы по версиям и сравнивает их с фактическими метками. Разность ROC-AUC оценивается бутстрэпом (1 000 повторов, группы пересэмплируются независимо). Победитель объявляется, только если 95-процентный интервал разности не содержит нуля.
+
+```powershell
+poetry run python -m credit_default.monitoring.ab_test --url http://127.0.0.1:8080
+```
+
+Результат на стенде kind ([reports/ab_test.json](reports/ab_test.json)):
+
+| Версия | Клиентов | Доля дефолтов | ROC-AUC | Доля одобренных |
+|---|---|---|---|---|
+| `mlp-onnx-fp32` (a) | 3 014 | 22,7 % | 0,777 | 88,8 % |
+| `rf-baseline` (b) | 2 979 | 21,6 % | 0,774 | 88,7 % |
+
+Разность ROC-AUC (b минус a) равна −0,003, 95-процентный интервал [−0,032; +0,026] содержит ноль: на 3 000 клиентов в группе модели неразличимы. Без значимого выигрыша основная модель не меняется, нейросеть остаётся в варианте a. Чтобы различить разность в 0,003, интервал должен сузиться примерно в 10 раз, то есть выборка вырасти примерно в 100 раз.
+
 ## Тесты и проверки кода
 
 ```bash
@@ -675,7 +718,7 @@ poetry run mypy                   # проверка типов (strict)
 poetry run pre-commit install     # те же проверки перед каждым коммитом
 ```
 
-CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 70 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
+CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 79 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
 
 ## Запуск на Windows
 

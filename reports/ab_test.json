@@ -1,0 +1,25 @@
+{
+  "control": "mlp-onnx-fp32",
+  "treatment": "rf-baseline",
+  "groups": {
+    "mlp-onnx-fp32": {
+      "clients": 3014,
+      "default_rate": 0.22660915726609157,
+      "roc_auc": 0.7766226799901763,
+      "approval_rate": 0.8878566688785667
+    },
+    "rf-baseline": {
+      "clients": 2979,
+      "default_rate": 0.21584424303457536,
+      "roc_auc": 0.7736503760199409,
+      "approval_rate": 0.8865391070829137
+    }
+  },
+  "roc_auc_difference": -0.0029723039702354015,
+  "ci95": [
+    -0.03173358009582009,
+    0.026185110118194806
+  ],
+  "significant": false,
+  "winner": null
+}
