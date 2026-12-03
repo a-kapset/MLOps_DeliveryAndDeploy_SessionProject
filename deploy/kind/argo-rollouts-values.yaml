@@ -1,0 +1,22 @@
+controller:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+dashboard:
+  enabled: true
+  readonly: true
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    hosts:
+      - rollouts.localhost

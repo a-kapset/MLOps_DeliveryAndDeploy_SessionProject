@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: backend-canary
+spec:
+  args:
+    - name: canary-hash
+    - name: namespace
+    - name: prometheus
+      value: http://kube-prometheus-stack-prometheus.monitoring.svc:9090
+  metrics:
+    - name: error-rate
+      interval: 20s
+      initialDelay: 20s
+      failureLimit: 0
+      successCondition: isNaN(result[0]) || result[0] <= 0.05
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          query: |
+            (
+              sum(rate(http_requests_total{job="backend", namespace="{{args.namespace}}", rollouts_pod_template_hash="{{args.canary-hash}}", path="/predict", status=~"5.."}[1m]))
+                / sum(rate(http_requests_total{job="backend", namespace="{{args.namespace}}", rollouts_pod_template_hash="{{args.canary-hash}}", path="/predict"}[1m]))
+            ) or vector(0)
+    - name: latency-p95
+      interval: 30s
+      initialDelay: 30s
+      failureLimit: 2
+      successCondition: isNaN(result[0]) || result[0] <= 0.25
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          query: |
+            histogram_quantile(0.95,
+              sum by (le) (rate(http_request_duration_seconds_bucket{job="backend", namespace="{{args.namespace}}", rollouts_pod_template_hash="{{args.canary-hash}}", path="/predict"}[1m]))
+            ) or vector(0)
+    - name: default-share
+      interval: 30s
+      initialDelay: 60s
+      failureLimit: 2
+      successCondition: isNaN(result[0]) || (result[0] >= 0.02 && result[0] <= 0.35)
+      provider:
+        prometheus:
+          address: "{{args.prometheus}}"
+          query: |
+            (
+              sum(rate(predictions_total{job="backend", namespace="{{args.namespace}}", rollouts_pod_template_hash="{{args.canary-hash}}", prediction="1"}[2m]))
+                / sum(rate(predictions_total{job="backend", namespace="{{args.namespace}}", rollouts_pod_template_hash="{{args.canary-hash}}"}[2m]))
+            ) or vector(0.1)

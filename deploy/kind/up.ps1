@@ -1,10 +1,11 @@
 ﻿<#
 .SYNOPSIS
-Разворачивает staging в локальном кластере kind: кластер, Traefik, metrics-server, образы, манифесты.
+Разворачивает окружение в локальном кластере kind: кластер, Traefik, metrics-server, Argo Rollouts, образы, манифесты.
 
 .DESCRIPTION
 Скрипт идемпотентен: существующий кластер и релизы Helm обновляются, а не создаются заново.
-Модели должны лежать в models/ (dvc pull или dvc repro). Сервис открывается на http://127.0.0.1:8080.
+Модели должны лежать в models/ (dvc pull или dvc repro). Staging открывается на http://127.0.0.1:8080,
+production (canary-выкладка через Argo Rollouts) на http://production.localhost:8080.
 #>
 param(
     [string]$Overlay = "staging"
@@ -15,6 +16,8 @@ $Cluster = "credit-scoring"
 $Namespace = "credit-scoring-$Overlay"
 $Root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 $OverlayDir = Join-Path $Root "deploy\k8s\overlays\$Overlay"
+$KustomizeDir = if ($Overlay -eq "production") { "deploy/kind/production" } else { "deploy/k8s/overlays/$Overlay" }
+$HostName = if ($Overlay -eq "production") { "production.localhost" } else { "localhost" }
 $Images = @("credit-scoring-backend:local", "credit-scoring-frontend:local")
 
 function Invoke-Native {
@@ -36,10 +39,13 @@ try {
 
     Invoke-Native helm @("repo", "add", "traefik", "https://traefik.github.io/charts", "--force-update")
     Invoke-Native helm @("repo", "add", "metrics-server", "https://kubernetes-sigs.github.io/metrics-server/", "--force-update")
+    Invoke-Native helm @("repo", "add", "argo", "https://argoproj.github.io/argo-helm", "--force-update")
     Invoke-Native helm @("upgrade", "--install", "traefik", "traefik/traefik", "--version", "43.0.0",
         "--namespace", "traefik", "--create-namespace", "-f", "deploy/kind/traefik-values.yaml", "--wait")
     Invoke-Native helm @("upgrade", "--install", "metrics-server", "metrics-server/metrics-server", "--version", "3.14.0",
         "--namespace", "kube-system", "-f", "deploy/kind/metrics-server-values.yaml", "--wait")
+    Invoke-Native helm @("upgrade", "--install", "argo-rollouts", "argo/argo-rollouts", "--version", "2.43.12",
+        "--namespace", "argo-rollouts", "--create-namespace", "-f", "deploy/kind/argo-rollouts-values.yaml", "--wait")
 
     Invoke-Native docker @("build", "-f", "deploy/docker/backend.Dockerfile", "--build-arg", "ARTIFACTS=local",
         "-t", "credit-scoring-backend:local", ".")
@@ -55,17 +61,24 @@ try {
     }
 
     $Existed = (kubectl get namespace $Namespace --ignore-not-found) -ne $null
-    Invoke-Native kubectl @("apply", "-k", "deploy/k8s/overlays/$Overlay")
+    Invoke-Native kubectl @("apply", "-k", $KustomizeDir)
     if ($Existed) {
         Invoke-Native kubectl @("-n", $Namespace, "rollout", "restart", "deployment/backend", "deployment/frontend")
     }
-    foreach ($Deployment in @("redis", "backend", "frontend")) {
+    foreach ($Deployment in @("redis", "frontend")) {
         Invoke-Native kubectl @("-n", $Namespace, "rollout", "status", "deployment/$Deployment", "--timeout=300s")
     }
+    if ($Overlay -eq "production") {
+        Invoke-Native kubectl @("-n", $Namespace, "wait", "rollout/backend", "--for=condition=Healthy", "--timeout=900s")
+    }
+    else {
+        Invoke-Native kubectl @("-n", $Namespace, "rollout", "status", "deployment/backend", "--timeout=300s")
+    }
 
-    Invoke-Native curl.exe @("-fsS", "http://127.0.0.1:8080/ready")
+    Invoke-Native curl.exe @("-fsS", "-H", "Host: $HostName", "http://127.0.0.1:8080/ready")
     Write-Output ""
-    Write-Output "Сервис: http://127.0.0.1:8080/predict, документация: http://127.0.0.1:8080/docs, форма: http://127.0.0.1:8080/"
+    Write-Output "Сервис: http://${HostName}:8080/predict, документация: http://${HostName}:8080/docs, форма: http://${HostName}:8080/"
+    Write-Output "Argo Rollouts: http://rollouts.localhost:8080"
 }
 finally {
     Pop-Location

@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../k8s/overlays/production
+images:
+  - name: REGISTRY/credit-scoring-backend
+    newName: credit-scoring-backend
+    newTag: local
+  - name: REGISTRY/credit-scoring-frontend
+    newName: credit-scoring-frontend
+    newTag: local
+patches:
+  - target:
+      kind: Ingress
+      name: credit-scoring
+    patch: |-
+      - op: add
+        path: /spec/rules/0/host
+        value: production.localhost

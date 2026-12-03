@@ -11,6 +11,8 @@ spec:
       app.kubernetes.io/part-of: credit-scoring
   targetLabels:
     - app.kubernetes.io/instance
+  podTargetLabels:
+    - rollouts-pod-template-hash
   endpoints:
     - port: http
       path: /metrics

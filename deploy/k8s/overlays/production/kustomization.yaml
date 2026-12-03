@@ -4,6 +4,8 @@ namespace: credit-scoring-production
 resources:
   - namespace.yaml
   - ../../base
+components:
+  - ../../components/canary
 labels:
   - pairs:
       app.kubernetes.io/instance: production
@@ -37,13 +39,6 @@ patches:
       - op: replace
         path: /spec/minAvailable
         value: 2
-  - target:
-      kind: Deployment
-      name: backend
-    patch: |-
-      - op: replace
-        path: /spec/replicas
-        value: 3
   - target:
       kind: Deployment
       name: frontend
