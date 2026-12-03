@@ -90,4 +90,4 @@ jobs:
       - name: Previous revision of the pod template
         run: kubectl -n credit-scoring-production rollout undo deployment/backend
       - name: Wait for the rollout
-        run: PYTHONPATH=src python3 -m credit_default.deploy_check wait-rollout --namespace credit-scoring-production --timeout 1200
+        run: python3 src/credit_default/deploy_check.py wait-rollout --namespace credit-scoring-production --timeout 1200

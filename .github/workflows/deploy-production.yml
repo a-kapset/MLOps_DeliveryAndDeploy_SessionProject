@@ -73,4 +73,4 @@ jobs:
             | sed "s#REGISTRY/#$REGISTRY/#g; s#:IMAGE_TAG#:$TAG#g" \
             | kubectl apply -f -
       - name: Wait for canary analysis (abort means automatic rollback)
-        run: PYTHONPATH=src python3 -m credit_default.deploy_check wait-rollout --namespace credit-scoring-production --timeout 1200
+        run: python3 src/credit_default/deploy_check.py wait-rollout --namespace credit-scoring-production --timeout 1200

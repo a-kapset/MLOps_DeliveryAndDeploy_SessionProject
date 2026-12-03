@@ -46,7 +46,7 @@ jobs:
       - name: Deploy
         run: SKIP_BUILD=true deploy/kind/up.sh staging
       - name: Smoke test, traffic and metrics
-        run: PYTHONPATH=src python3 -m credit_default.deploy_check service --host localhost --namespace credit-scoring-staging --requests 200 --expect-versions 2
+        run: python3 src/credit_default/deploy_check.py service --host localhost --namespace credit-scoring-staging --requests 200 --expect-versions 2
       - name: State of the cluster on failure
         if: failure()
         run: |
