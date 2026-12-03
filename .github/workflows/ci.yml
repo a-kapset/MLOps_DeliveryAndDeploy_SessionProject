@@ -83,6 +83,8 @@ jobs:
           git /repo --redact --no-banner
       - name: Render Kubernetes manifests
         run: |
+          cp deploy/k8s/overlays/redis.env.example deploy/k8s/overlays/staging/redis.env
+          cp deploy/k8s/overlays/redis.env.example deploy/k8s/overlays/production/redis.env
           mkdir -p rendered
           for dir in deploy/k8s/overlays/staging deploy/k8s/overlays/production deploy/kind/production deploy/monitoring; do
             kubectl kustomize "$dir" > "rendered/$(echo "$dir" | tr / -).yaml"
@@ -110,6 +112,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Render Kubernetes manifests
         run: |
+          cp deploy/k8s/overlays/redis.env.example deploy/k8s/overlays/staging/redis.env
+          cp deploy/k8s/overlays/redis.env.example deploy/k8s/overlays/production/redis.env
           mkdir -p rendered
           for dir in deploy/k8s/overlays/staging deploy/k8s/overlays/production deploy/kind/production deploy/monitoring; do
             kubectl kustomize "$dir" > "rendered/$(echo "$dir" | tr / -).yaml"
