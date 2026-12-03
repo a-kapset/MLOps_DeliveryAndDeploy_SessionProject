@@ -28,3 +28,13 @@ train_nn:
 
 export_onnx:
   tolerance: 1.0e-5
+
+monitoring:
+  simulate:
+    size: 2000
+    random_state: 42
+    age_scale: 8
+    flip_share: 0.2
+  drift:
+    drift_share: 0.3
+    max_roc_auc_drop: 0.05

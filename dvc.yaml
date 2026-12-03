@@ -97,3 +97,29 @@ stages:
       - models/model.int8.onnx
       - reports/quantization.json:
           cache: false
+
+  simulate_batches:
+    cmd: python -m credit_default.monitoring.simulate
+    deps:
+      - data/processed/test.csv
+      - src/credit_default/monitoring/simulate.py
+    params:
+      - monitoring.simulate
+    outs:
+      - data/monitoring
+
+  drift:
+    cmd: python -m credit_default.monitoring.drift
+    deps:
+      - data/processed/train.csv
+      - data/monitoring
+      - models/preprocessor.joblib
+      - models/model.onnx
+      - reports/nn_metrics.json
+      - src/credit_default/monitoring/drift.py
+    params:
+      - monitoring.drift
+    outs:
+      - reports/drift/html
+      - reports/drift/summary.json:
+          cache: false

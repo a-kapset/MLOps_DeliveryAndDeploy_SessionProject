@@ -24,7 +24,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: poetry
-      - run: poetry install --only main,train,nn,frontend,test,lint,load
+      - run: poetry install --only main,train,nn,frontend,test,lint,load,monitoring
       - run: poetry run ruff format --check .
       - run: poetry run ruff check .
       - run: poetry run mypy
@@ -39,7 +39,7 @@ jobs:
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: poetry
-      - run: poetry install --only main,train,nn,test
+      - run: poetry install --only main,train,nn,test,monitoring
       - run: poetry run pytest
 
   data-validation:

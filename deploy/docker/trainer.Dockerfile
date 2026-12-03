@@ -9,9 +9,9 @@ ENV PIP_NO_CACHE_DIR=1 \
 RUN python -m venv /opt/poetry && /opt/poetry/bin/pip install "poetry==2.4.1"
 WORKDIR /app
 COPY pyproject.toml poetry.lock README.md ./
-RUN /opt/poetry/bin/poetry install --only main,train,nn,dvc --no-root && rm -rf $POETRY_CACHE_DIR
+RUN /opt/poetry/bin/poetry install --only main,train,nn,dvc,monitoring --no-root && rm -rf $POETRY_CACHE_DIR
 COPY src ./src
-RUN /opt/poetry/bin/poetry install --only main,train,nn,dvc && rm -rf $POETRY_CACHE_DIR
+RUN /opt/poetry/bin/poetry install --only main,train,nn,dvc,monitoring && rm -rf $POETRY_CACHE_DIR
 
 FROM ${PYTHON_IMAGE} AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 \

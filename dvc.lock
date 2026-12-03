@@ -273,3 +273,70 @@ stages:
       hash: md5
       md5: 92186ddf5b4d8b319c85f150b5882581
       size: 515
+  simulate_batches:
+    cmd: python -m credit_default.monitoring.simulate
+    deps:
+    - path: data/processed/test.csv
+      hash: md5
+      md5: 0e9ecea30502046987abbcdfcd2b5de1
+      size: 701518
+    - path: src/credit_default/monitoring/simulate.py
+      hash: md5
+      md5: 93c833e814d3db794e698c8de25b67bb
+      size: 3647
+    params:
+      params.yaml:
+        monitoring.simulate:
+          size: 2000
+          random_state: 42
+          age_scale: 8
+          flip_share: 0.2
+    outs:
+    - path: data/monitoring
+      hash: md5
+      md5: 4a1485fc1d2f7004c6ac0a75f0243211.dir
+      size: 695979
+      nfiles: 3
+  drift:
+    cmd: python -m credit_default.monitoring.drift
+    deps:
+    - path: data/monitoring
+      hash: md5
+      md5: 4a1485fc1d2f7004c6ac0a75f0243211.dir
+      size: 695979
+      nfiles: 3
+    - path: data/processed/train.csv
+      hash: md5
+      md5: 265faae9d57c520f224511b4a0514ed5
+      size: 2803834
+    - path: models/model.onnx
+      hash: md5
+      md5: 6c06013bced163105b7efbddf88767ff
+      size: 19318
+    - path: models/preprocessor.joblib
+      hash: md5
+      md5: 6e14e302535bdad39b927a398747022a
+      size: 5358
+    - path: reports/nn_metrics.json
+      hash: md5
+      md5: 141e8fb215b2c537e1e1796a33482a54
+      size: 562
+    - path: src/credit_default/monitoring/drift.py
+      hash: md5
+      md5: 64438df4b97b154fe9bd897cee19323a
+      size: 13228
+    params:
+      params.yaml:
+        monitoring.drift:
+          drift_share: 0.3
+          max_roc_auc_drop: 0.05
+    outs:
+    - path: reports/drift/html
+      hash: md5
+      md5: ef8a1ab66c1c4ff32e74c974d095f5a4.dir
+      size: 15770092
+      nfiles: 3
+    - path: reports/drift/summary.json
+      hash: md5
+      md5: be1d0e68a75a421928a56fe264564434
+      size: 4782

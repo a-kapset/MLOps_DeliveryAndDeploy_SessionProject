@@ -72,6 +72,9 @@ frontend = [
 load = [
     "locust (>=2.48.0,<3.0.0)"
 ]
+monitoring = [
+    "evidently (>=0.7.23,<0.8.0)"
+]
 
 
 [tool.ruff]
@@ -101,7 +104,7 @@ addopts = ["--import-mode=importlib", "--strict-markers", "--cov=credit_default"
 
 
 [[tool.mypy.overrides]]
-module = ["sklearn.*", "joblib", "onnxruntime.*"]
+module = ["sklearn.*", "joblib", "onnxruntime.*", "evidently.*"]
 ignore_missing_imports = true
 
 
