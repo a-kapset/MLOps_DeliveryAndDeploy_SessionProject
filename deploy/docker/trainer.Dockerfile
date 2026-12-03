@@ -20,6 +20,9 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     MPLBACKEND=Agg \
     DVC_NO_ANALYTICS=1 \
     MLFLOW_DISABLE_AGENT_HINT=1
+RUN apt-get update \
+    && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 RUN useradd --create-home --uid 1000 app \
     && mkdir -p /app/data/raw /app/data/processed /app/models /app/reports/figures /app/.dvc \
     && chown -R app:app /app

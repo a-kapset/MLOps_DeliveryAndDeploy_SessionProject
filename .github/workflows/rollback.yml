@@ -1,0 +1,93 @@
+name: Rollback
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: model — вернуть champion на версию из реестра; service — вернуть шаблон сервиса в production
+        type: choice
+        options: [model, service]
+        required: true
+      model_version:
+        description: Версия credit-default-mlp в реестре MLflow (для target=model)
+        required: false
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  POETRY_VERSION: "2.4.1"
+  PYTHON_VERSION: "3.12"
+
+jobs:
+  model:
+    name: Roll back model in registry
+    if: inputs.target == 'model'
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Version is given
+        env:
+          VERSION: ${{ inputs.model_version }}
+        run: |
+          if ! [[ "$VERSION" =~ ^[0-9]+$ ]]; then
+            echo "Укажите номер версии модели в model_version" >&2
+            exit 1
+          fi
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --only main,train
+      - name: Move champion alias
+        env:
+          MLFLOW_TRACKING_URI: ${{ vars.MLFLOW_TRACKING_URI }}
+          MLFLOW_TRACKING_USERNAME: ${{ secrets.DAGSHUB_USER }}
+          MLFLOW_TRACKING_PASSWORD: ${{ secrets.DAGSHUB_TOKEN }}
+          VERSION: ${{ inputs.model_version }}
+        run: |
+          poetry run python -m credit_default.registry promote mlp "$VERSION" | tee promote.log
+          {
+            echo "### Откат модели"
+            echo '```'
+            cat promote.log
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  service:
+    name: Roll back service in production
+    if: inputs.target == 'service'
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Cluster is configured
+        env:
+          GKE_CLUSTER: ${{ vars.GKE_CLUSTER }}
+        run: |
+          if [ -z "$GKE_CLUSTER" ]; then
+            echo "Кластер GKE не задан (переменная GKE_CLUSTER), откатывать нечего" >&2
+            exit 1
+          fi
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      - uses: google-github-actions/get-gke-credentials@3da1e46a907576cefaa90c484278bb5b259dd395 # v3.0.0
+        with:
+          cluster_name: ${{ vars.GKE_CLUSTER }}
+          location: ${{ vars.GKE_LOCATION }}
+          project_id: ${{ vars.GCP_PROJECT_ID }}
+      - name: Previous revision of the pod template
+        run: kubectl -n credit-scoring-production rollout undo deployment/backend
+      - name: Wait for the rollout
+        run: PYTHONPATH=src python3 -m credit_default.deploy_check wait-rollout --namespace credit-scoring-production --timeout 1200

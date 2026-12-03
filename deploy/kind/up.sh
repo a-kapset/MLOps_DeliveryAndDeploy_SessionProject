@@ -31,8 +31,10 @@ helm upgrade --install metrics-server metrics-server/metrics-server --version 3.
 helm upgrade --install argo-rollouts argo/argo-rollouts --version 2.43.12 \
     --namespace argo-rollouts --create-namespace -f deploy/kind/argo-rollouts-values.yaml --wait
 
-docker build -f deploy/docker/backend.Dockerfile --build-arg ARTIFACTS=local -t credit-scoring-backend:local .
-docker build -f deploy/docker/frontend.Dockerfile -t credit-scoring-frontend:local .
+if [ "${SKIP_BUILD:-false}" != "true" ]; then
+    docker build -f deploy/docker/backend.Dockerfile --build-arg ARTIFACTS=local -t credit-scoring-backend:local .
+    docker build -f deploy/docker/frontend.Dockerfile -t credit-scoring-frontend:local .
+fi
 archive="$(mktemp -d)/credit-scoring-images.tar"
 docker save --platform linux/amd64 -o "${archive}" "${images[@]}"
 kind load image-archive "${archive}" --name "${cluster}"

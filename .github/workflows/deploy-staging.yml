@@ -1,0 +1,55 @@
+name: Deploy staging
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: read
+
+jobs:
+  deploy:
+    name: Deploy to kind and monitor
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 30
+    env:
+      SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+      REGISTRY: ghcr.io/${{ github.repository_owner }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+      - uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          version: v0.33.0
+          install_only: true
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.2
+      - name: Images of this commit from GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          for component in backend frontend; do
+            docker pull "$REGISTRY/credit-scoring-$component:$SHA"
+            docker tag "$REGISTRY/credit-scoring-$component:$SHA" "credit-scoring-$component:local"
+          done
+      - name: Deploy
+        run: SKIP_BUILD=true deploy/kind/up.sh staging
+      - name: Smoke test, traffic and metrics
+        run: PYTHONPATH=src python3 -m credit_default.deploy_check service --host localhost --namespace credit-scoring-staging --requests 200 --expect-versions 2
+      - name: State of the cluster on failure
+        if: failure()
+        run: |
+          kubectl get pods -A -o wide
+          kubectl -n credit-scoring-staging get events --sort-by=.lastTimestamp | tail -40
+          kubectl -n credit-scoring-staging logs deployment/backend --tail 50 || true

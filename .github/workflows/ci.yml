@@ -4,23 +4,29 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 env:
   POETRY_VERSION: "2.4.1"
   PYTHON_VERSION: "3.12"
+  TRIVY_IMAGE: aquasec/trivy:0.77.0
+  REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
   lint:
     name: Lint and type check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: pipx install "poetry==${POETRY_VERSION}"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: poetry
@@ -33,9 +39,9 @@ jobs:
     name: Unit tests
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: pipx install "poetry==${POETRY_VERSION}"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: poetry
@@ -46,9 +52,9 @@ jobs:
     name: Data validation
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: pipx install "poetry==${POETRY_VERSION}"
-      - uses: actions/setup-python@v7
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ env.PYTHON_VERSION }}
           cache: poetry
@@ -63,3 +69,113 @@ jobs:
           poetry run dvc remote modify --local origin password "$DAGSHUB_TOKEN"
       - run: poetry run dvc pull data/raw/UCI_Credit_Card.csv
       - run: poetry run python -m credit_default.data.validation
+
+  security:
+    name: Security scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Secrets in git history (gitleaks)
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --no-banner
+      - name: Render Kubernetes manifests
+        run: |
+          mkdir -p rendered
+          for dir in deploy/k8s/overlays/staging deploy/k8s/overlays/production deploy/kind/production deploy/monitoring; do
+            kubectl kustomize "$dir" > "rendered/$(echo "$dir" | tr / -).yaml"
+          done
+      - name: Misconfigurations in Dockerfiles and manifests (Trivy)
+        run: >-
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY_IMAGE"
+          config --quiet --exit-code 1 --severity HIGH,CRITICAL --skip-dirs /src/.git --timeout 15m /src
+      - run: pipx install "poetry==${POETRY_VERSION}"
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: poetry
+      - run: poetry install --no-root --only main,train,nn,dvc,monitoring,frontend
+      - name: Vulnerable Python dependencies (pip-audit)
+        run: >-
+          pipx run pip-audit==2.10.1 --progress-spinner off
+          --path .venv/lib/python${PYTHON_VERSION}/site-packages
+          --ignore-vuln PYSEC-2026-2447
+
+  manifests:
+    name: Manifests and DAG
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Render Kubernetes manifests
+        run: |
+          mkdir -p rendered
+          for dir in deploy/k8s/overlays/staging deploy/k8s/overlays/production deploy/kind/production deploy/monitoring; do
+            kubectl kustomize "$dir" > "rendered/$(echo "$dir" | tr / -).yaml"
+          done
+      - name: Schemas of Kubernetes objects and CRDs (kubeconform)
+        run: >-
+          docker run --rm -v "$PWD/rendered:/rendered:ro" ghcr.io/yannh/kubeconform:v0.8.0
+          -strict -summary -kubernetes-version 1.34.0
+          -schema-location default
+          -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          /rendered
+      - name: Airflow DAG import
+        run: >-
+          docker run --rm
+          -v "$PWD/airflow:/opt/airflow/project/airflow:ro"
+          -v "$PWD/airflow/dags:/opt/airflow/dags:ro"
+          -v "$PWD/src/credit_default/retraining:/opt/airflow/project/src/credit_default/retraining:ro"
+          -e PYTHONPATH=/opt/airflow/project/src -e TRAINER_IMAGE=trainer -e TRAINER_NETWORK=network
+          -e WORK_VOLUME=work -e MLFLOW_TRACKING_URI=http://mlflow:5000
+          apache/airflow:3.4.0-python3.12 python /opt/airflow/project/airflow/check_dags.py
+
+  images:
+    name: Image ${{ matrix.component }}
+    needs: [lint, test, security, manifests]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        component: [backend, frontend, trainer]
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/credit-scoring-${{ matrix.component }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: deploy/docker/${{ matrix.component }}.Dockerfile
+          load: true
+          tags: ${{ env.IMAGE }}:${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.component }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+          secrets: |
+            dvc_user=${{ secrets.DAGSHUB_USER }}
+            dvc_password=${{ secrets.DAGSHUB_TOKEN }}
+      - name: Image vulnerabilities, HIGH for the report
+        run: |
+          {
+            echo "### Trivy: ${{ matrix.component }}"
+            echo '```'
+            docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image --quiet \
+              --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --format table "$IMAGE:${{ github.sha }}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Image vulnerabilities, CRITICAL with a fix fails the build
+        run: >-
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock "$TRIVY_IMAGE" image --quiet
+          --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 "$IMAGE:${{ github.sha }}"
+      - name: Push to GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          docker tag "$IMAGE:${{ github.sha }}" "$IMAGE:latest"
+          docker push "$IMAGE:${{ github.sha }}"
+          docker push "$IMAGE:latest"

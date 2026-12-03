@@ -4,11 +4,13 @@
 
 .DESCRIPTION
 Скрипт идемпотентен: существующий кластер и релизы Helm обновляются, а не создаются заново.
-Модели должны лежать в models/ (dvc pull или dvc repro). Staging открывается на http://127.0.0.1:8080,
+Модели должны лежать в models/ (dvc pull или dvc repro). С -SkipBuild образы не собираются,
+а берутся готовые credit-scoring-backend:local и credit-scoring-frontend:local. Staging открывается на http://127.0.0.1:8080,
 production (canary-выкладка через Argo Rollouts) на http://production.localhost:8080.
 #>
 param(
-    [string]$Overlay = "staging"
+    [string]$Overlay = "staging",
+    [switch]$SkipBuild
 )
 
 $ErrorActionPreference = "Stop"
@@ -47,9 +49,11 @@ try {
     Invoke-Native helm @("upgrade", "--install", "argo-rollouts", "argo/argo-rollouts", "--version", "2.43.12",
         "--namespace", "argo-rollouts", "--create-namespace", "-f", "deploy/kind/argo-rollouts-values.yaml", "--wait")
 
-    Invoke-Native docker @("build", "-f", "deploy/docker/backend.Dockerfile", "--build-arg", "ARTIFACTS=local",
-        "-t", "credit-scoring-backend:local", ".")
-    Invoke-Native docker @("build", "-f", "deploy/docker/frontend.Dockerfile", "-t", "credit-scoring-frontend:local", ".")
+    if (-not $SkipBuild) {
+        Invoke-Native docker @("build", "-f", "deploy/docker/backend.Dockerfile", "--build-arg", "ARTIFACTS=local",
+            "-t", "credit-scoring-backend:local", ".")
+        Invoke-Native docker @("build", "-f", "deploy/docker/frontend.Dockerfile", "-t", "credit-scoring-frontend:local", ".")
+    }
     $Archive = Join-Path ([IO.Path]::GetTempPath()) "credit-scoring-images.tar"
     Invoke-Native docker (@("save", "--platform", "linux/amd64", "-o", $Archive) + $Images)
     Invoke-Native kind @("load", "image-archive", $Archive, "--name", $Cluster)
