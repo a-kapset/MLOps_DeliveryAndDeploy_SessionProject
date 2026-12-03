@@ -1,12 +1,12 @@
 # Кредитный скоринг: вероятность дефолта (UCI Credit Card Default)
 
-Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них добавлены нейросетевая модель в формате ONNX, замеры производительности, сервис с метриками и кешем, веб-форма и многостадийные Docker-образы. Развёртывание в Kubernetes, мониторинг, контроль дрифта и переобучение добавляются по шагам; README описывает только то, что уже работает.
+Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них добавлены нейросетевая модель в формате ONNX, замеры производительности, сервис с метриками и кешем, веб-форма и многостадийные Docker-образы. Развёртывание в Kubernetes, мониторинг сервиса и контроль дрейфа данных уже работают; переобучение по расписанию, расширенный CI/CD и облачная инфраструктура добавляются по шагам. README описывает только то, что уже работает.
 
 [![CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml/badge.svg)](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml)
 
 ## Что сделано
 
-Пайплайн DVC (система версионирования данных и стадий) состоит из семи стадий, каждая запускается одной командой:
+Пайплайн DVC (система версионирования данных и стадий) состоит из девяти стадий, каждая запускается одной командой:
 
 1. `validate`: Great Expectations проверяет исходные данные 70 правилами и останавливает пайплайн при аномалиях.
 2. `prepare`: очистка, удаление дубликатов, стратифицированное разбиение на train и test.
@@ -15,6 +15,8 @@
 5. `train_nn`: нейросеть MLP (многослойный перцептрон) на PyTorch с ранней остановкой, выбор архитектуры по ROC-AUC на валидации, трекинг в MLflow.
 6. `export_onnx`: экспорт сети в ONNX (открытый формат обмена моделями) и проверка, что вероятности PyTorch и ONNX Runtime совпадают.
 7. `quantize`: квантование весов сети в INT8 (8-битные целые) и сравнение с исходной моделью.
+8. `simulate_batches`: три батча «новых» клиентов из тестовой выборки: без изменений, со сдвигом состава клиентов и с изменением связи признаков с дефолтом.
+9. `drift`: проверка каждого батча через Evidently: дрейф признаков, прогнозов и целевой переменной, качество модели, решение о переобучении.
 
 Вокруг моделей собраны:
 
@@ -23,9 +25,10 @@
 - многостадийные Docker-образы сервиса, формы и обучения и `compose.yaml` для запуска сервиса и формы вместе с Redis;
 - манифесты Kubernetes для окружений staging и production и скрипт развёртывания в локальный кластер kind;
 - мониторинг: Prometheus, Grafana с дашбордами сервиса и журналов, Loki, алерты по метрикам и журналам, runbook;
+- контроль дрейфа (data drift и concept drift) и падения качества модели на Evidently: HTML-отчёты, метрики в Prometheus через Pushgateway, дашборд и алерты;
 - замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
-Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 57 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX и сервис с кешем, метриками и теневой моделью. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 70 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX, сервис с кешем, метриками и теневой моделью, генерацию батчей и решения по дрейфу. CI (непрерывная интеграция) в GitHub Actions на каждый push проверяет форматирование, линтинг и типы, запускает тесты и валидирует реальные данные.
 
 Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
@@ -40,6 +43,7 @@
 - [reports/onnx_validation.json](reports/onnx_validation.json): результат проверки конвертации в ONNX;
 - [reports/quantization.json](reports/quantization.json): сравнение модели до и после квантования;
 - [docs/benchmark.md](docs/benchmark.md): отчёт о производительности модели и сервиса, рекомендации по ресурсам;
+- [reports/drift/summary.json](reports/drift/summary.json): результат проверки дрейфа трёх батчей с решением по каждому;
 - [reports/benchmark/](reports/benchmark/): замеры скорости инференса на CPU и GPU и сводка нагрузочного теста;
 - эксперименты MLflow на DagsHub, вход не нужен: [credit-default](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/0) (2 родительских и 7 вложенных runs базовой модели) и [credit-default-nn](https://dagshub.com/artem_vk/MLOps_DeliveryAndDeploy_SessionProject.mlflow/#/experiments/1) (1 родительский и 3 вложенных runs нейросети);
 - [запуски CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml).
@@ -53,9 +57,9 @@ poetry install
 poetry run dvc remote modify --local origin auth basic
 poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
-poetry run dvc pull                  # 8 files fetched: исходный CSV, train.csv, test.csv, модели и предобработка
+poetry run dvc pull                  # 16 files fetched: исходный CSV, train.csv, test.csv, модели, предобработка, батчи и отчёты о дрейфе
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 57 passed
+poetry run pytest                    # 70 passed
 docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
                                      # {"prediction":0,"probability":0.1254735291004181}
@@ -73,6 +77,12 @@ train: best=random_forest, cv_roc_auc=0.7867, test_roc_auc=0.7765
 train_nn: best=small, val_roc_auc=0.7976, test_roc_auc=0.7709
 export_onnx: passed=True, max_abs_diff=1.19e-07
 quantize: size_ratio=0.64, roc_auc 0.7709 -> 0.7697
+simulate_batches: stable rows=2000 default_rate=0.227
+simulate_batches: covariate_shift rows=2000 default_rate=0.222
+simulate_batches: concept_shift rows=2000 default_rate=0.337
+drift: concept_shift share=0.00 decision={'data_drift': False, 'performance_decay': True, 'concept_drift': True, 'retrain': True}
+drift: covariate_shift share=0.35 decision={'data_drift': True, 'performance_decay': False, 'concept_drift': False, 'retrain': True}
+drift: stable share=0.00 decision={'data_drift': False, 'performance_decay': False, 'concept_drift': False, 'retrain': False}
 ```
 
 Runs этого запуска сохраняются в локальном MLflow и открываются командой `poetry run mlflow ui`.
@@ -96,6 +106,8 @@ Runs этого запуска сохраняются в локальном MLfl
 | Helm, Traefik, metrics-server | установка сторонних компонентов, Ingress-контроллер, метрики CPU для автомасштабирования |
 | Prometheus, Alertmanager, Grafana | сбор метрик, алерты, дашборды |
 | Loki, Grafana Alloy | централизованное хранение и сбор журналов |
+| Evidently | отчёты о дрейфе данных и качестве модели |
+| Prometheus Pushgateway | приём метрик от разовых задач, например проверки дрейфа |
 | MLflow | трекинг экспериментов: параметры, метрики, ROC-кривая и модель; сервер MLflow на DagsHub |
 | Great Expectations | правила валидации исходных данных |
 | DVC, DagsHub | версии данных и моделей, воспроизводимый пайплайн, удалённое хранилище |
@@ -111,7 +123,8 @@ Runs этого запуска сохраняются в локальном MLfl
 ├── .github/workflows/ci.yml        # CI: линтинг, проверка типов, тесты, валидация данных
 ├── data/
 │   ├── raw/                        # исходный CSV (в git только указатель .dvc)
-│   └── processed/                  # train.csv и test.csv, выходы стадии prepare
+│   ├── processed/                  # train.csv и test.csv, выходы стадии prepare
+│   └── monitoring/                 # батчи для проверки дрейфа, выход стадии simulate_batches
 ├── models/                         # модели и предобработка, выходы стадий (в git только через dvc.lock)
 ├── reports/
 │   ├── validation.json             # результат каждой проверки стадии validate
@@ -120,7 +133,8 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── nn_metrics.json, nn_roc_curve.png  # нейросеть: архитектуры, метрики, ROC-кривая
 │   ├── onnx_validation.json        # проверка конвертации в ONNX
 │   ├── quantization.json           # сравнение модели до и после квантования
-│   └── benchmark/                  # замеры инференса и нагрузочного теста
+│   ├── benchmark/                  # замеры инференса и нагрузочного теста
+│   └── drift/                      # сводка проверки дрейфа (в git) и HTML-отчёты Evidently (в DVC)
 ├── src/credit_default/
 │   ├── config.py                   # пути проекта и чтение params.yaml
 │   ├── data/                       # стадии validate и prepare
@@ -135,6 +149,8 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── benchmark/inference.py      # замер скорости инференса
 │   ├── benchmark/load.py           # нагрузочный тест сервиса в Docker
 │   ├── benchmark/load_test.py      # сценарий Locust
+│   ├── monitoring/simulate.py      # стадия simulate_batches
+│   ├── monitoring/drift.py         # стадия drift: Evidently, решение, отправка в Pushgateway
 │   └── api/                        # сервис: приложение, схемы, загрузка модели, настройки,
 │                                   # метрики, кеш, журнал
 ├── frontend/app.py                 # веб-форма Streamlit
@@ -178,6 +194,7 @@ poetry install
 | `test` | pytest, pytest-cov, httpx, fakeredis | тесты |
 | `lint` | ruff, mypy, pre-commit | проверки кода |
 | `load` | Locust | нагрузочный тест |
+| `monitoring` | Evidently | проверка дрейфа |
 
 Отдельные группы ставятся флагом `--only`, например `poetry install --only main,train,dvc`.
 
@@ -196,7 +213,7 @@ poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull
 ```
 
-`dvc pull` скачивает 8 файлов: исходный CSV, готовые `train.csv` и `test.csv`, базовую модель `model.joblib`, предобработку `preprocessor.joblib`, веса сети `mlp.pt` и модели `model.onnx` и `model.int8.onnx`.
+`dvc pull` скачивает исходный CSV, готовые `train.csv` и `test.csv`, базовую модель `model.joblib`, предобработку `preprocessor.joblib`, веса сети `mlp.pt`, модели `model.onnx` и `model.int8.onnx`, а также батчи и HTML-отчёты проверки дрейфа.
 
 **Способ 2. Без аккаунта DagsHub.** Скачать `UCI_Credit_Card.csv` с Kaggle по ссылке выше, положить в `data/raw/` и собрать выборки заново:
 
@@ -212,7 +229,8 @@ poetry run dvc repro
 poetry run dvc repro     # пересчитать устаревшие стадии
 poetry run dvc status    # показать, что изменилось с последнего запуска
 poetry run dvc dag       # граф стадий: validate → prepare → eda, prepare → train,
-                         # prepare → train_nn → export_onnx → quantize
+                         # prepare → train_nn → export_onnx → quantize,
+                         # prepare → simulate_batches → drift ← export_onnx
 ```
 
 Стадия `validate` (`src/credit_default/data/validation.py`) проверяет исходный CSV набором из 70 правил Great Expectations:
@@ -542,13 +560,14 @@ kind delete cluster --name credit-scoring
 | Prometheus, Alertmanager, Grafana, kube-state-metrics, node-exporter | kube-prometheus-stack 94.4.0 | метрики сервиса и кластера, алерты, дашборды |
 | Loki 3.7 | grafana-community/loki 21.6.4 | хранение журналов и алерты по журналам |
 | Grafana Alloy 1.22 | grafana/alloy 1.16.0 | сбор журналов всех подов через API Kubernetes |
+| Pushgateway 1.11 | prometheus-community/prometheus-pushgateway 3.11.2 | приём метрик проверки дрейфа |
 
 `kubectl apply -k deploy/monitoring` добавляет к ним объекты проекта:
 
 - ServiceMonitor `credit-scoring-backend`: Prometheus каждые 15 секунд собирает `/metrics` сервиса во всех окружениях. PodMonitor `traefik` собирает метрики Ingress-контроллера.
-- PrometheusRule `credit-scoring`: 8 алертов по метрикам.
+- PrometheusRule `credit-scoring`: 12 алертов по метрикам, из них 4 по дрейфу.
 - ConfigMap с правилами Loki: 3 алерта по журналам. Sidecar Loki подхватывает их по метке `loki_rule`, ruler Loki отправляет сработавшие алерты в тот же Alertmanager.
-- ConfigMap с двумя дашбордами Grafana. Sidecar Grafana подхватывает их по метке `grafana_dashboard` и кладёт в папку «Credit scoring».
+- ConfigMap с тремя дашбордами Grafana. Sidecar Grafana подхватывает их по метке `grafana_dashboard` и кладёт в папку «Credit scoring».
 
 Alloy разбирает JSON-журнал сервиса: уровень записи становится меткой `level`, а `request_id` и имя логгера сохраняются как структурированные метаданные Loki. По ним запрос находится без полнотекстового поиска. Traefik пишет журнал доступа в JSON, он тоже попадает в Loki.
 
@@ -562,6 +581,10 @@ Alloy разбирает JSON-журнал сервиса: уровень зап
 | `CreditScoringCacheErrors` | метрики | ошибки обращения к Redis 2 минуты | warning |
 | `CreditScoringShadowDisagreement` | метрики | основная и теневая модели расходятся по классу в более чем 10 % запросов (на test 2,1 %) | warning |
 | `CreditScoringShadowErrors` | метрики | теневая модель завершается ошибкой | warning |
+| `CreditScoringDataDrift` | проверка дрейфа | дрейф не меньше чем у 30 % признаков батча | warning |
+| `CreditScoringPerformanceDecay` | проверка дрейфа | ROC-AUC на размеченном батче ниже 0,721 | critical |
+| `CreditScoringConceptDrift` | проверка дрейфа | качество упало без дрейфа признаков | warning |
+| `CreditScoringDriftCheckStale` | проверка дрейфа | проверка не запускалась больше двух суток | warning |
 | `CreditScoringErrorLogs` | журналы | записи уровня ERROR или CRITICAL | warning |
 | `CreditScoringCacheUnavailableLogs` | журналы | больше 10 записей «кеш недоступен» за 5 минут | warning |
 | `CreditScoringClientErrorsSpike` | журналы | больше 50 ответов 4xx за 5 минут по журналу запросов | warning |
@@ -571,7 +594,8 @@ Alloy разбирает JSON-журнал сервиса: уровень зап
 Дашборды:
 
 - «Credit scoring: сервис и модель»: готовые реплики, запросы в секунду, доли 5xx и 4xx, p50/p95/p99 времени ответа, прогнозы по классам, доля прогнозов «дефолт», средняя вероятность и её распределение, время расчёта модели, кеш, совпадение с теневой моделью, CPU и память подов относительно requests и limits, перезапуски;
-- «Credit scoring: журналы»: записи по уровням, коды ответа по журналу запросов, счётчики ошибок, предупреждений и медленных запросов, журнал с фильтром по тексту и `request_id`.
+- «Credit scoring: журналы»: записи по уровням, коды ответа по журналу запросов, счётчики ошибок, предупреждений и медленных запросов, журнал с фильтром по тексту и `request_id`;
+- «Credit scoring: дрейф и качество модели»: описан в разделе «Мониторинг дрейфа».
 
 Установка в кластер, где уже развёрнут сервис:
 
@@ -579,7 +603,7 @@ Alloy разбирает JSON-журнал сервиса: уровень зап
 .\deploy\monitoring\install.ps1
 ```
 
-Grafana открывается на `http://grafana.localhost:8080` (логин `admin`, пароль скрипт печатает в конце), Prometheus на `http://prometheus.localhost:8080`, Alertmanager на `http://alertmanager.localhost:8080`. Имена `*.localhost` браузеры и curl направляют на `127.0.0.1` сами. Системный резолвер Windows их не знает, поэтому из других программ нужен заголовок `Host`. Стек занимает в кластере около 1,3 ГБ памяти (Grafana и Prometheus примерно по 470 МиБ, Loki 190 МиБ).
+Grafana открывается на `http://grafana.localhost:8080` (логин `admin`, пароль скрипт печатает в конце), Prometheus на `http://prometheus.localhost:8080`, Alertmanager на `http://alertmanager.localhost:8080`, Pushgateway на `http://127.0.0.1:9091` (порт узла kind проброшен на хост). Имена `*.localhost` браузеры и curl направляют на `127.0.0.1` сами. Системный резолвер Windows их не знает, поэтому из других программ нужен заголовок `Host`. Стек занимает в кластере около 1,3 ГБ памяти (Grafana и Prometheus примерно по 470 МиБ, Loki 190 МиБ).
 
 Проверки на стенде:
 
@@ -587,9 +611,59 @@ Grafana открывается на `http://grafana.localhost:8080` (логин 
 - остановка Redis под трафиком: в Alertmanager пришли `CreditScoringCacheErrors` по метрикам и `CreditScoringCacheUnavailableLogs` по журналам;
 - 30 % запросов без обязательного поля: `CreditScoringClientErrorsSpike` по журналам;
 - `kubectl scale deployment/backend --replicas=0`: `CreditScoringBackendDown` примерно через 2 минуты;
-- все запросы обоих дашбордов выполняются в Prometheus и Loki без ошибок.
+- все запросы трёх дашбордов выполняются в Prometheus и Loki без ошибок.
 
 Мониторинг нашёл недостаток сервиса. При остановленном Redis p95 `/predict` вырос с 10 до 480 мс: каждый запрос дважды ждал таймаут подключения, при чтении кеша и при записи. Теперь после ошибки Redis кеш 30 секунд не опрашивается, такие обращения считаются в метрике с меткой `bypass`. С этим изменением p95 при остановленном Redis равен 22 мс.
+
+## Мониторинг дрейфа
+
+Дрейф (drift) означает, что данные в эксплуатации перестали походить на обучающие. Различаются два вида. При дрейфе данных (data drift) меняется распределение признаков, например приходит больше молодых клиентов. При дрейфе концепции (concept drift) меняется сама связь признаков с дефолтом: те же клиенты начинают платить иначе. Первый виден по входным данным сразу, второй только по меткам, то есть по факту дефолта, который становится известен позже.
+
+Проверка (`src/credit_default/monitoring/drift.py`) сравнивает батч клиентов с эталоном. Эталоном (reference) служит обучающая выборка с прогнозами нейросети. Отчёт Evidently включает:
+
+- дрейф каждого из 23 признаков: нормированное расстояние Вассерштейна для числовых, расстояние Йенсена-Шеннона для `SEX`, `EDUCATION`, `MARRIAGE`; признак дрейфует при оценке не ниже 0,1;
+- дрейф прогнозов: распределение вероятности дефолта на батче против эталона;
+- для размеченного батча: дрейф целевой переменной, ROC-AUC, precision, recall и F1.
+
+Методы заданы явно. По умолчанию Evidently выбирает статистический тест по размеру выборки, и тогда оценки батчей разного размера нельзя сравнивать.
+
+Решение по батчу (пороги в `params.yaml`, раздел `monitoring.drift`):
+
+| Флаг | Условие |
+|---|---|
+| `data_drift` | дрейфует не меньше 30 % признаков |
+| `performance_decay` | ROC-AUC ниже эталонной (0,771 на test) больше чем на 0,05 |
+| `concept_drift` | падение качества без дрейфа данных |
+| `retrain` | дрейф данных или падение качества |
+
+Стадия `simulate_batches` строит из тестовой выборки, которую модель не видела, три батча по 2 000 клиентов. Каждый моделирует одну ситуацию:
+
+- `stable`: случайная выборка, поток клиентов не изменился;
+- `covariate_shift`: новый сегмент, молодые клиенты отбираются чаще (вес `exp(−(AGE − 21) / 8)`), метки не меняются;
+- `concept_shift`: кризис, 20 % клиентов без единой просрочки и без дефолта получают метку «дефолт», признаки не меняются.
+
+Результат стадии `drift` ([reports/drift/summary.json](reports/drift/summary.json)):
+
+| Батч | Признаков с дрейфом | Дрейф прогнозов | Доля дефолтов | ROC-AUC | Вывод |
+|---|---|---|---|---|---|
+| `stable` | 0 из 23 | 0,025 | 22,7 % | 0,759 | дрейфа нет |
+| `covariate_shift` | 8 из 23 (`AGE` 0,74, `LIMIT_BAL` 0,25, `MARRIAGE`, `PAY_2…6`) | 0,019 | 22,2 % | 0,771 | дрейф данных, качество в норме |
+| `concept_shift` | 0 из 23 | 0,022 | 33,7 % | 0,626 | concept drift, падение качества |
+
+Таблица показывает, почему нужны оба сигнала. Сдвиг состава клиентов проверка признаков находит сразу, хотя модель на нём не теряет качества. Concept drift по признакам не виден совсем, его выдаёт только ROC-AUC на размеченном батче. Дрейф целевой переменной в этом сценарии равен 0,091 при росте доли дефолтов с 22 до 34 %, то есть порог 0,1 он не проходит. Дрейф прогнозов во всех батчах меньше 0,03.
+
+HTML-отчёты Evidently лежат в `reports/drift/html/` (5 МБ каждый, поэтому в DVC, а не в git) и открываются в браузере после `dvc pull`. Проверка произвольного файла с клиентами в формате `test.csv` (с колонкой `default` или без неё):
+
+```powershell
+$env:PUSHGATEWAY_URL = "http://127.0.0.1:9091"
+poetry run python -m credit_default.monitoring.drift data\monitoring\stable.csv
+```
+
+С переменной `PUSHGATEWAY_URL` метрики батча уходят в Pushgateway с меткой `batch`: доля и число признаков с дрейфом, оценка каждого признака, дрейф прогнозов и цели, доля дефолтов, метрики качества, флаги решения и время проверки. Для батча без меток метрики качества не отправляются: на дашборде ноль читался бы как авария, а качество просто неизвестно. Если Pushgateway недоступен, ошибка печатается в stderr, а проверка продолжается.
+
+Дашборд «Credit scoring: дрейф и качество модели» показывает итог последней проверки каждого батча (доля признаков с дрейфом, три флага, ROC-AUC), оценки дрейфа признаков и качество выбранного батча, динамику проверок и онлайн-сигналы сервиса без меток: долю прогнозов «дефолт» и среднюю вероятность по окружениям и версиям модели. Алерты дрейфа перечислены в разделе «Мониторинг».
+
+Проверено на стенде kind: после отправки трёх батчей `CreditScoringDataDrift` сработал на `covariate_shift`, `CreditScoringPerformanceDecay` и `CreditScoringConceptDrift` на `concept_shift`, на `stable` алертов нет. Все 16 запросов дашборда выполняются без ошибок.
 
 ## Тесты и проверки кода
 
@@ -601,7 +675,7 @@ poetry run mypy                   # проверка типов (strict)
 poetry run pre-commit install     # те же проверки перед каждым коммитом
 ```
 
-CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 57 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
+CI запускает три задания на каждый push в `main` и на pull request: `Lint and type check` (ruff и mypy), `Unit tests` (pytest, 70 проверок) и `Data validation`. Последнее скачивает исходный CSV из DagsHub через `dvc pull` и проверяет его правилами Great Expectations. DagsHub не отдаёт данные без входа, поэтому логин и токен хранятся в секретах репозитория `DAGSHUB_USER` и `DAGSHUB_TOKEN`. В форке секретов нет, и это задание там не пройдёт.
 
 ## Запуск на Windows
 

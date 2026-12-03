@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-Ставит мониторинг в текущий кластер: kube-prometheus-stack, Loki, Alloy, правила алертов и дашборды.
+Ставит мониторинг в текущий кластер: kube-prometheus-stack, Loki, Alloy, Pushgateway, правила алертов и дашборды.
 
 .DESCRIPTION
 Скрипт идемпотентен: повторный запуск обновляет релизы Helm и манифесты. Пароль администратора Grafana
@@ -38,9 +38,12 @@ try {
         "--namespace", "monitoring", "-f", "deploy/monitoring/loki-values.yaml", "--wait", "--timeout", "10m")
     Invoke-Native helm @("upgrade", "--install", "alloy", "grafana/alloy", "--version", "1.16.0",
         "--namespace", "monitoring", "-f", "deploy/monitoring/alloy-values.yaml", "--wait", "--timeout", "5m")
+    Invoke-Native helm @("upgrade", "--install", "pushgateway", "prometheus-community/prometheus-pushgateway",
+        "--version", "3.11.2", "--namespace", "monitoring", "-f", "deploy/monitoring/pushgateway-values.yaml",
+        "--wait", "--timeout", "5m")
     Invoke-Native kubectl @("apply", "-k", "deploy/monitoring")
 
-    Write-Output "Grafana: http://grafana.localhost:8080 (логин admin), Prometheus: http://prometheus.localhost:8080, Alertmanager: http://alertmanager.localhost:8080"
+    Write-Output "Grafana: http://grafana.localhost:8080 (логин admin), Prometheus: http://prometheus.localhost:8080, Alertmanager: http://alertmanager.localhost:8080, Pushgateway: http://127.0.0.1:9091"
     $Encoded = kubectl -n monitoring get secret grafana-admin -o jsonpath="{.data.admin-password}"
     Write-Output "Пароль Grafana: $([Text.Encoding]::UTF8.GetString([Convert]::FromBase64String($Encoded)))"
 }

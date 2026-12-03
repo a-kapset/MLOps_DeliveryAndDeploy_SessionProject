@@ -1,0 +1,22 @@
+service:
+  type: NodePort
+  nodePort: 30091
+serviceMonitor:
+  enabled: true
+  namespace: monitoring
+  honorLabels: true
+  interval: 30s
+automountServiceAccountToken: false
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+  seccompProfile:
+    type: RuntimeDefault
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi

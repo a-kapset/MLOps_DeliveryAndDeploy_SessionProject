@@ -88,3 +88,37 @@ spec:
             summary: "Теневая модель в {{ $labels.namespace }} завершается ошибкой"
             description: "Ответы клиентам не страдают, но сравнение моделей не ведётся."
             runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringshadowerrors
+    - name: credit-scoring.drift
+      rules:
+        - alert: CreditScoringDataDrift
+          expr: max by (batch) (drift_detected{job="drift_monitor", kind="data"}) == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: "Дрейф данных в батче {{ $labels.batch }}"
+            description: "Доля признаков с дрейфом не ниже порога. Состав клиентов отличается от обучающей выборки."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringdatadrift
+        - alert: CreditScoringPerformanceDecay
+          expr: max by (batch) (drift_detected{job="drift_monitor", kind="performance"}) == 1
+          labels:
+            severity: critical
+          annotations:
+            summary: "Качество модели упало на батче {{ $labels.batch }}"
+            description: "ROC-AUC на размеченном батче ниже эталонной больше чем на допуск, модель хуже отличает должников."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringperformancedecay
+        - alert: CreditScoringConceptDrift
+          expr: max by (batch) (drift_detected{job="drift_monitor", kind="concept"}) == 1
+          labels:
+            severity: warning
+          annotations:
+            summary: "Изменилась связь признаков с дефолтом (concept drift), батч {{ $labels.batch }}"
+            description: "Качество упало при прежнем распределении признаков. Переобучение на старых данных не поможет, нужны новые метки."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringconceptdrift
+        - alert: CreditScoringDriftCheckStale
+          expr: time() - max(drift_check_timestamp_seconds{job="drift_monitor"}) > 2 * 86400
+          labels:
+            severity: warning
+          annotations:
+            summary: "Проверка дрейфа не запускалась больше двух суток"
+            description: "Последняя проверка была {{ $value | humanizeDuration }} назад. Дрейф может остаться незамеченным."
+            runbook_url: https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/blob/main/docs/runbook.md#creditscoringdriftcheckstale

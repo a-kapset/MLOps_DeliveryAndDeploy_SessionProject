@@ -15,6 +15,7 @@ configMapGenerator:
     files:
       - dashboards/service.json
       - dashboards/logs.json
+      - dashboards/drift.json
     options:
       labels:
         grafana_dashboard: "1"

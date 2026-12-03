@@ -180,6 +180,7 @@ def build_registry(summary: dict[str, Any]) -> CollectorRegistry:
     detected.labels("data").set(decision["data_drift"])
     if summary["labelled"]:
         Gauge("drift_target_score", "Оценка дрейфа целевой переменной", registry=registry).set(summary["target_drift"])
+        Gauge("drift_default_rate", "Доля дефолтов в размеченном батче", registry=registry).set(summary["default_rate"])
         quality = Gauge("drift_model_quality", "Качество модели на размеченном батче", ["metric"], registry=registry)
         for name, value in summary["quality"].items():
             quality.labels(name).set(value)

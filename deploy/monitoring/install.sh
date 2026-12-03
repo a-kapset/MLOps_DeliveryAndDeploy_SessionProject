@@ -19,7 +19,9 @@ helm upgrade --install loki grafana-community/loki --version 21.6.4 \
     --namespace monitoring -f deploy/monitoring/loki-values.yaml --wait --timeout 10m
 helm upgrade --install alloy grafana/alloy --version 1.16.0 \
     --namespace monitoring -f deploy/monitoring/alloy-values.yaml --wait --timeout 5m
+helm upgrade --install pushgateway prometheus-community/prometheus-pushgateway --version 3.11.2 \
+    --namespace monitoring -f deploy/monitoring/pushgateway-values.yaml --wait --timeout 5m
 kubectl apply -k deploy/monitoring
 
-echo "Grafana: http://grafana.localhost:8080 (логин admin), Prometheus: http://prometheus.localhost:8080, Alertmanager: http://alertmanager.localhost:8080"
+echo "Grafana: http://grafana.localhost:8080 (логин admin), Prometheus: http://prometheus.localhost:8080, Alertmanager: http://alertmanager.localhost:8080, Pushgateway: http://127.0.0.1:9091"
 echo "Пароль Grafana: kubectl -n monitoring get secret grafana-admin -o jsonpath='{.data.admin-password}' | base64 -d"
