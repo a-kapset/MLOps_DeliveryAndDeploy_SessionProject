@@ -3,3 +3,4 @@
 /mlp.pt
 /model.onnx
 /model.int8.onnx
+/registry
