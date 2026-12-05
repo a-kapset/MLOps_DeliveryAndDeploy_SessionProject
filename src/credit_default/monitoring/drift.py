@@ -84,14 +84,15 @@ def is_labelled(data: pd.DataFrame) -> bool:
     return TARGET in data.columns and bool(data[TARGET].notna().all())
 
 
-def build_report(features: list[str], labelled: bool) -> Report:
+def build_report(features: list[str], labelled: bool, drift_share: float) -> Report:
     """Собирает отчёт Evidently: дрейф признаков и прогноза, для размеченного батча — цель и качество.
 
     Методы заданы явно: при выборе по умолчанию Evidently меняет тест в зависимости от размера батча,
     и оценки разных батчей становятся несравнимыми. Для обоих методов больше — значит сильнее дрейф.
+    Порог доли признаков передаётся в пресет, чтобы вывод в HTML-отчёте совпадал с решением проверки.
     """
     metrics: list[Any] = [
-        DataDriftPreset(columns=features, num_method=NUM_METHOD, cat_method=CAT_METHOD),
+        DataDriftPreset(columns=features, drift_share=drift_share, num_method=NUM_METHOD, cat_method=CAT_METHOD),
         ValueDrift(column=PROBABILITY, method=NUM_METHOD),
     ]
     if labelled:
@@ -143,7 +144,7 @@ def check_batch(
     """
     features = feature_columns(batch)
     labelled = is_labelled(batch)
-    snapshot = build_report(features, labelled).run(
+    snapshot = build_report(features, labelled, thresholds.drift_share).run(
         to_dataset(batch, features, labelled), to_dataset(reference, features, labelled)
     )
     if html_path is not None:

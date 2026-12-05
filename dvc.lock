@@ -323,8 +323,8 @@ stages:
       size: 562
     - path: src/credit_default/monitoring/drift.py
       hash: md5
-      md5: df49cf8337a622b7dea9e28a49861181
-      size: 13416
+      md5: 2c330d18c6e797469b197a3a413e0989
+      size: 13664
     params:
       params.yaml:
         monitoring.drift:
@@ -333,8 +333,8 @@ stages:
     outs:
     - path: reports/drift/html
       hash: md5
-      md5: 99a42508318fca66066aedc51dc78c58.dir
-      size: 15770092
+      md5: a14275d274fd81e1fd6ac33d4925a1f8.dir
+      size: 15770088
       nfiles: 3
     - path: reports/drift/summary.json
       hash: md5

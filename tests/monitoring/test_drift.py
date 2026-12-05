@@ -8,7 +8,17 @@ import pytest
 from prometheus_client import generate_latest
 
 from credit_default.config import TARGET
-from credit_default.monitoring.drift import PROBABILITY, Decision, Thresholds, build_registry, check_batch, decide
+from credit_default.monitoring.drift import (
+    PROBABILITY,
+    Decision,
+    Thresholds,
+    build_registry,
+    build_report,
+    check_batch,
+    decide,
+    feature_columns,
+    to_dataset,
+)
 
 THRESHOLDS = Thresholds(drift_share=0.3, max_roc_auc_drop=0.25, baseline_roc_auc=0.75)
 DECAYED = 0.49
@@ -61,6 +71,23 @@ def test_check_batch_attributes_drift_to_shifted_feature() -> None:
     summary = check_batch(reference, current, THRESHOLDS, html_path=None)
 
     assert {feature for feature, score in summary["feature_scores"].items() if score >= 0.1} == {"AGE"}
+
+
+def test_report_uses_decision_threshold_for_dataset_drift() -> None:
+    """Ловит расхождение HTML-отчёта с решением: без порога пресет Evidently судит о дрейфе набора по своим 0,5.
+
+    Покрытие операторов: порог из параметров проверки должен дойти до метрики доли признаков с дрейфом.
+    """
+    reference = make_clients(200, seed=1)
+    current = make_clients(200, seed=2)
+    features = feature_columns(current)
+
+    snapshot = build_report(features, labelled=False, drift_share=THRESHOLDS.drift_share).run(
+        to_dataset(current, features, False), to_dataset(reference, features, False)
+    )
+
+    configs = [metric["config"] for metric in snapshot.dict()["metrics"]]
+    assert [config["drift_share"] for config in configs if config["type"].endswith("DriftedColumnsCount")] == [0.3]
 
 
 def test_registry_of_unlabelled_batch_has_no_quality_metrics() -> None:
