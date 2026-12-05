@@ -9,6 +9,8 @@
 стабильной версии. После bad шаблон Deployment возвращается к предыдущей ревизии, и Rollout снова Healthy.
 Нужны развёрнутые production (up.ps1 -Overlay production) и мониторинг (deploy/monitoring/install.ps1).
 Во время выкладки Locust подаёт на сервис нагрузку, иначе анализу нечего мерить.
+Код выхода taskkill при остановке Locust сбрасывается: taskkill возвращает 255, если какой-то дочерний процесс
+уже не завершить, и без сброса этот код стал бы кодом выхода скрипта.
 #>
 param(
     [ValidateSet("good", "bad")]
@@ -79,7 +81,10 @@ try {
     }
 }
 finally {
-    if ($Load -and -not $Load.HasExited) { taskkill.exe /PID $Load.Id /T /F | Out-Null }
+    if ($Load -and -not $Load.HasExited) {
+        taskkill.exe /PID $Load.Id /T /F | Out-Null
+        $global:LASTEXITCODE = 0
+    }
     Remove-Item Env:LOAD_HOST_HEADER -ErrorAction SilentlyContinue
     Pop-Location
 }
