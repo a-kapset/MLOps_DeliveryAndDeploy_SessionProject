@@ -1,0 +1,10 @@
+project_id = "my-gcp-project"
+
+authorized_networks = [
+  {
+    cidr_block   = "203.0.113.10/32"
+    display_name = "workstation"
+  },
+]
+
+alert_email = ""

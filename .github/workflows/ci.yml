@@ -17,6 +17,7 @@ env:
   POETRY_VERSION: "2.4.1"
   PYTHON_VERSION: "3.12"
   TRIVY_IMAGE: aquasec/trivy:0.77.0
+  TERRAFORM_IMAGE: hashicorp/terraform:1.17.2
   REGISTRY: ghcr.io/${{ github.repository_owner }}
 
 jobs:
@@ -135,9 +136,23 @@ jobs:
           -e WORK_VOLUME=work -e MLFLOW_TRACKING_URI=http://mlflow:5000
           apache/airflow:3.4.0-python3.12 python /opt/airflow/project/airflow/check_dags.py
 
+  terraform:
+    name: Terraform
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Format
+        run: docker run --rm -v "$PWD/infrastructure:/infra:ro" -w /infra "$TERRAFORM_IMAGE" fmt -recursive -check -diff
+      - name: Validate bootstrap and environments
+        run: |
+          for dir in bootstrap environments/staging environments/production; do
+            docker run --rm -v "$PWD/infrastructure:/infra" -w "/infra/$dir" --entrypoint sh "$TERRAFORM_IMAGE" \
+              -c "terraform init -backend=false -input=false -lockfile=readonly && terraform validate -no-color"
+          done
+
   images:
     name: Image ${{ matrix.component }}
-    needs: [lint, test, security, manifests]
+    needs: [lint, test, security, manifests, terraform]
     runs-on: ubuntu-latest
     permissions:
       contents: read

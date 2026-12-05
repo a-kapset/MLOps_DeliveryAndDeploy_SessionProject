@@ -1,0 +1,76 @@
+﻿<#
+.SYNOPSIS
+Запускает Terraform для bootstrap или окружения и пишет лог в reports/terraform/<цель>-<действие>.log.
+
+.DESCRIPTION
+Проект берётся из terraform.tfvars цели. Окружения хранят состояние в бакете <project_id>-tfstate,
+который создаёт bootstrap. apply применяет только план, сохранённый предыдущим запуском plan.
+Идентификатор проекта в логе заменяется на <project_id>.
+
+.EXAMPLE
+.\infrastructure\scripts\terraform.ps1 -Target staging -Action plan
+#>
+param(
+    [Parameter(Mandatory = $true)][ValidateSet("bootstrap", "staging", "production")][string]$Target,
+    [Parameter(Mandatory = $true)][ValidateSet("plan", "apply", "destroy")][string]$Action
+)
+
+$ErrorActionPreference = "Stop"
+$Root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+$Dir = if ($Target -eq "bootstrap") { Join-Path $Root "infrastructure\bootstrap" } else { Join-Path $Root "infrastructure\environments\$Target" }
+$VarsFile = Join-Path $Dir "terraform.tfvars"
+if (-not (Test-Path $VarsFile)) { throw "Нет $VarsFile`: скопируйте terraform.tfvars.example и заполните" }
+$ProjectId = (Select-String -Path $VarsFile -Pattern '^project_id\s*=\s*"(.*)"').Matches[0].Groups[1].Value
+$LogDir = Join-Path $Root "reports\terraform"
+$Log = Join-Path $LogDir "$Target-$Action.log"
+$Plan = "$Target.tfplan"
+New-Item -ItemType Directory -Force $LogDir | Out-Null
+
+function Invoke-Terraform {
+    <#
+    .SYNOPSIS
+    Запускает terraform, возвращает его вывод построчно с замаскированным проектом и останавливает скрипт при ошибке.
+    #>
+    param([string[]]$Arguments)
+    $Previous = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        & terraform @Arguments 2>&1 | ForEach-Object { "$_".Replace($ProjectId, "<project_id>") }
+        $Code = $LASTEXITCODE
+    }
+    finally {
+        $ErrorActionPreference = $Previous
+    }
+    if ($Code -ne 0) { throw "terraform $($Arguments -join ' ') завершилась с кодом $Code" }
+}
+
+Push-Location $Dir
+try {
+    if ($Target -eq "bootstrap") {
+        Invoke-Terraform @("init", "-input=false", "-no-color") | Write-Output
+    }
+    else {
+        Invoke-Terraform @("init", "-input=false", "-no-color", "-reconfigure", "-backend-config=bucket=$ProjectId-tfstate") | Write-Output
+    }
+    $Version = (terraform version)[0]
+    $Header = "# terraform $Action, цель $Target, $((Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ssZ')), $Version"
+    $Lines = [System.Collections.Generic.List[string]]::new()
+    $Lines.Add($Header)
+    try {
+        switch ($Action) {
+            "plan" { Invoke-Terraform @("plan", "-input=false", "-no-color", "-out=$Plan") | ForEach-Object { $Lines.Add($_); $_ } }
+            "apply" {
+                Invoke-Terraform @("apply", "-input=false", "-no-color", $Plan) | ForEach-Object { $Lines.Add($_); $_ }
+                Invoke-Terraform @("output", "-no-color") | ForEach-Object { $Lines.Add($_); $_ }
+            }
+            "destroy" { Invoke-Terraform @("destroy", "-input=false", "-no-color", "-auto-approve") | ForEach-Object { $Lines.Add($_); $_ } }
+        }
+    }
+    finally {
+        [IO.File]::WriteAllText($Log, (($Lines -join "`n") + "`n"), [Text.UTF8Encoding]::new($false))
+        Write-Output "Лог: $Log"
+    }
+}
+finally {
+    Pop-Location
+}

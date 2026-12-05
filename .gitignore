@@ -34,3 +34,11 @@ Thumbs.db
 
 # Пароль Redis для оверлеев Kubernetes: в git попадает только файл-пример
 deploy/k8s/overlays/*/redis.env
+
+# Terraform: провайдеры, локальное состояние, планы и значения переменных
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+!*.tfvars.example
