@@ -87,6 +87,7 @@ jobs:
           cluster_name: ${{ vars.GKE_CLUSTER }}
           location: ${{ vars.GKE_LOCATION }}
           project_id: ${{ vars.GCP_PROJECT_ID }}
+          use_dns_based_endpoint: true
       - name: Previous revision of the pod template
         run: kubectl -n credit-scoring-production rollout undo deployment/backend
       - name: Wait for the rollout

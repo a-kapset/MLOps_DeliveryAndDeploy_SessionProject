@@ -63,6 +63,7 @@ jobs:
           cluster_name: ${{ vars.GKE_CLUSTER }}
           location: ${{ vars.GKE_LOCATION }}
           project_id: ${{ vars.GCP_PROJECT_ID }}
+          use_dns_based_endpoint: true
       - name: Apply manifests with images of this commit
         env:
           REDIS_PASSWORD: ${{ secrets.REDIS_PASSWORD }}
