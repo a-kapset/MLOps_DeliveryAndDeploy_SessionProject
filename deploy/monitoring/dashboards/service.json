@@ -70,7 +70,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum(kube_deployment_status_replicas_available{deployment=\"backend\", namespace=\"$namespace\"})",
+          "expr": "sum(kube_replicaset_status_ready_replicas{replicaset=~\"backend-.*\", namespace=\"$namespace\"})",
           "legendFormat": "",
           "refId": "A",
           "instant": true,

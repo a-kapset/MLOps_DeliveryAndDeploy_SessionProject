@@ -29,7 +29,7 @@ kubectl -n $ns get events --sort-by=.lastTimestamp
 
 ## CreditScoringBackendDown
 
-У Deployment `backend` нет ни одной готовой реплики больше минуты. `/predict` отвечает ошибкой 503 от Ingress.
+У сервиса `backend` нет ни одной готовой реплики больше минуты: считаются готовые реплики всех ReplicaSet `backend-*`, их создаёт Deployment в staging и Rollout в production. `/predict` отвечает ошибкой 503 от Ingress.
 
 Как проверить:
 

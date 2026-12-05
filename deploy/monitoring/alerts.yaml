@@ -7,7 +7,7 @@ spec:
     - name: credit-scoring.service
       rules:
         - alert: CreditScoringBackendDown
-          expr: max by (namespace) (kube_deployment_status_replicas_available{deployment="backend", namespace=~"credit-scoring-.*"}) == 0
+          expr: sum by (namespace) (kube_replicaset_status_ready_replicas{replicaset=~"backend-.*", namespace=~"credit-scoring-.*"}) == 0
           for: 1m
           labels:
             severity: critical
