@@ -173,6 +173,7 @@ Runs этого запуска сохраняются в локальном MLfl
 ├── deploy/k8s/overlays/            # staging и production
 ├── deploy/k8s/components/canary/  # Rollout и AnalysisTemplate для canary-выкладки
 ├── deploy/kind/                    # локальный кластер kind и скрипты развёртывания
+├── deploy/gke/                     # подготовка кластера GKE: Traefik, Argo Rollouts, мониторинг
 ├── deploy/monitoring/              # значения Helm, алерты, дашборды, установка мониторинга
 ├── infrastructure/                 # Terraform: bootstrap, модули, окружения staging и production
 ├── docs/benchmark.md               # отчёт о производительности

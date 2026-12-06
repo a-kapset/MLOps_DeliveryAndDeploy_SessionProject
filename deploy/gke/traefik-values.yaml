@@ -1,0 +1,16 @@
+service:
+  spec:
+    type: LoadBalancer
+ports:
+  websecure:
+    expose:
+      default: false
+accessLog:
+  enabled: true
+  format: json
+resources:
+  requests:
+    cpu: 100m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
