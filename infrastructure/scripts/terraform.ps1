@@ -31,13 +31,18 @@ function Invoke-Terraform {
     <#
     .SYNOPSIS
     Запускает terraform, возвращает его вывод построчно с метками вместо проекта и сетей и останавливает скрипт при ошибке.
+    Вывод читается как UTF-8, а строки stderr берутся из текста исключения: иначе Windows PowerShell 5.1 искажает
+    псевдографику и печатает пустые строки stderr как System.Management.Automation.RemoteException.
     #>
     param([string[]]$Arguments)
     $Previous = $ErrorActionPreference
+    $PreviousEncoding = [Console]::OutputEncoding
     $ErrorActionPreference = "Continue"
+    [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
     try {
         & terraform @Arguments 2>&1 | ForEach-Object {
-            $Line = ("$_".Replace($ProjectId, "<project_id>")) -replace "projects/\d{6,}/", "projects/<project_number>/"
+            $Text = if ($_ -is [System.Management.Automation.ErrorRecord]) { "$($_.Exception.Message)" } else { "$_" }
+            $Line = ($Text.Replace($ProjectId, "<project_id>")) -replace "projects/\d{6,}/", "projects/<project_number>/"
             foreach ($Network in $Networks) { $Line = $Line.Replace($Network, "<authorized_network>") }
             $Line
         }
@@ -45,6 +50,7 @@ function Invoke-Terraform {
     }
     finally {
         $ErrorActionPreference = $Previous
+        [Console]::OutputEncoding = $PreviousEncoding
     }
     if ($Code -ne 0) { throw "terraform $($Arguments -join ' ') завершилась с кодом $Code" }
 }

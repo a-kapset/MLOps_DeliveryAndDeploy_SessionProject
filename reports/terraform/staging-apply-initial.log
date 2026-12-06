@@ -125,10 +125,9 @@ Warning: Argument is deprecated
 
 On newer cluster versions (1.36.4-gke.1469000+) omit initial_node_count and
 node_config (or set initial_node_count = 0) instead.
-System.Management.Automation.RemoteException
+
 Error: Error applying IAM policy for service account 'projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com': Error setting IAM policy for service account 'projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com': googleapi: Error 400: Identity Pool does not exist (<project_id>.svc.id.goog). Please check that you specified a valid resource name as returned in the `name` attribute in the configuration API., badRequest
-System.Management.Automation.RemoteException
+
   with module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"],
   on ..\..\modules\storage\main.tf line 51, in resource "google_service_account_iam_member" "workload_identity":
   51: resource "google_service_account_iam_member" "workload_identity" {
-System.Management.Automation.RemoteException

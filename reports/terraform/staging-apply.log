@@ -1,0 +1,18 @@
+# terraform apply, цель staging, 2026-12-06T14:18:56Z, Terraform v1.17.2
+module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"]: Creating...
+module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"]: Creation complete after 6s [id=projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:<project_id>.svc.id.goog[credit-scoring-staging/trainer]]
+
+Apply complete! Resources: 1 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+alert_policies = [
+  "projects/<project_id>/alertPolicies/9295547580459190864",
+  "projects/<project_id>/alertPolicies/3339274724608072440",
+  "projects/<project_id>/alertPolicies/11153966665147759921",
+]
+artifacts_bucket = "gs://<project_id>-credit-scoring-staging"
+cluster_location = "europe-west1-b"
+cluster_name = "credit-scoring-staging"
+get_credentials = "gcloud container clusters get-credentials credit-scoring-staging --location europe-west1-b --project <project_id>"
+workload_service_account = "credit-scoring-staging@<project_id>.iam.gserviceaccount.com"
