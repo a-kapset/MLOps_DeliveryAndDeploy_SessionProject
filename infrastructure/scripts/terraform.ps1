@@ -5,7 +5,7 @@
 .DESCRIPTION
 Проект берётся из terraform.tfvars цели. Окружения хранят состояние в бакете <project_id>-tfstate,
 который создаёт bootstrap. apply применяет только план, сохранённый предыдущим запуском plan.
-Идентификатор проекта в логе заменяется на <project_id>.
+В логе идентификатор проекта, его номер и адреса authorized_networks заменяются метками.
 
 .EXAMPLE
 .\infrastructure\scripts\terraform.ps1 -Target staging -Action plan
@@ -21,6 +21,7 @@ $Dir = if ($Target -eq "bootstrap") { Join-Path $Root "infrastructure\bootstrap"
 $VarsFile = Join-Path $Dir "terraform.tfvars"
 if (-not (Test-Path $VarsFile)) { throw "Нет $VarsFile`: скопируйте terraform.tfvars.example и заполните" }
 $ProjectId = (Select-String -Path $VarsFile -Pattern '^project_id\s*=\s*"(.*)"').Matches[0].Groups[1].Value
+$Networks = @(Select-String -Path $VarsFile -Pattern 'cidr_block\s*=\s*"(.*)"' | ForEach-Object { $_.Matches[0].Groups[1].Value })
 $LogDir = Join-Path $Root "reports\terraform"
 $Log = Join-Path $LogDir "$Target-$Action.log"
 $Plan = "$Target.tfplan"
@@ -29,13 +30,17 @@ New-Item -ItemType Directory -Force $LogDir | Out-Null
 function Invoke-Terraform {
     <#
     .SYNOPSIS
-    Запускает terraform, возвращает его вывод построчно с замаскированным проектом и останавливает скрипт при ошибке.
+    Запускает terraform, возвращает его вывод построчно с метками вместо проекта и сетей и останавливает скрипт при ошибке.
     #>
     param([string[]]$Arguments)
     $Previous = $ErrorActionPreference
     $ErrorActionPreference = "Continue"
     try {
-        & terraform @Arguments 2>&1 | ForEach-Object { "$_".Replace($ProjectId, "<project_id>") }
+        & terraform @Arguments 2>&1 | ForEach-Object {
+            $Line = ("$_".Replace($ProjectId, "<project_id>")) -replace "projects/\d{6,}/", "projects/<project_number>/"
+            foreach ($Network in $Networks) { $Line = $Line.Replace($Network, "<authorized_network>") }
+            $Line
+        }
         $Code = $LASTEXITCODE
     }
     finally {
@@ -61,7 +66,6 @@ try {
             "plan" { Invoke-Terraform @("plan", "-input=false", "-no-color", "-out=$Plan") | ForEach-Object { $Lines.Add($_); $_ } }
             "apply" {
                 Invoke-Terraform @("apply", "-input=false", "-no-color", $Plan) | ForEach-Object { $Lines.Add($_); $_ }
-                Invoke-Terraform @("output", "-no-color") | ForEach-Object { $Lines.Add($_); $_ }
             }
             "destroy" { Invoke-Terraform @("destroy", "-input=false", "-no-color", "-auto-approve") | ForEach-Object { $Lines.Add($_); $_ } }
         }

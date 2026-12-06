@@ -5,6 +5,7 @@
 Использование: infrastructure/scripts/terraform.sh <bootstrap|staging|production> <plan|apply|destroy>
 Проект берётся из terraform.tfvars цели. Окружения хранят состояние в бакете <project_id>-tfstate,
 который создаёт bootstrap. apply применяет только план, сохранённый предыдущим запуском plan.
+В логе идентификатор проекта, его номер и адреса authorized_networks заменяются метками.
 DOC
 set -euo pipefail
 
@@ -23,6 +24,10 @@ if [[ ! -f "$DIR/terraform.tfvars" ]]; then
   exit 2
 fi
 PROJECT_ID="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$DIR/terraform.tfvars")"
+MASK=(-e "s/$PROJECT_ID/<project_id>/g" -e "s#projects/[0-9]\{6,\}/#projects/<project_number>/#g")
+for CIDR in $(sed -n 's/.*cidr_block *= *"\(.*\)".*/\1/p' "$DIR/terraform.tfvars"); do
+  MASK+=(-e "s#$CIDR#<authorized_network>#g")
+done
 LOG_DIR="$ROOT/reports/terraform"
 LOG="$LOG_DIR/$TARGET-$ACTION.log"
 PLAN="$DIR/$TARGET.tfplan"
@@ -39,9 +44,9 @@ fi
   echo "# terraform $ACTION, цель $TARGET, $(date -u +%Y-%m-%dT%H:%M:%SZ), $(terraform version | head -1)"
   case "$ACTION" in
     plan) terraform plan -input=false -no-color -out="$PLAN" ;;
-    apply) terraform apply -input=false -no-color "$PLAN" && terraform output -no-color ;;
+    apply) terraform apply -input=false -no-color "$PLAN" ;;
     destroy) terraform destroy -input=false -no-color -auto-approve ;;
     *) echo "неизвестное действие: $ACTION" >&2; exit 2 ;;
   esac
-} 2>&1 | sed "s/$PROJECT_ID/<project_id>/g" | tee "$LOG"
+} 2>&1 | sed "${MASK[@]}" | tee "$LOG"
 echo "лог: $LOG"

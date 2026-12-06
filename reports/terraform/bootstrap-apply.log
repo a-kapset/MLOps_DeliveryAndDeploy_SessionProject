@@ -1,0 +1,82 @@
+# terraform apply, цель bootstrap, 2026-12-06T13:25:51Z, Terraform v1.17.2
+google_project_service.services["iamcredentials.googleapis.com"]: Creating...
+google_project_service.services["serviceusage.googleapis.com"]: Creating...
+google_project_service.services["sts.googleapis.com"]: Creating...
+google_project_service.services["logging.googleapis.com"]: Creating...
+google_project_service.services["storage.googleapis.com"]: Creating...
+google_project_service.services["container.googleapis.com"]: Creating...
+google_project_service.services["iam.googleapis.com"]: Creating...
+google_project_service.services["compute.googleapis.com"]: Creating...
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Creating...
+google_service_account.deployer: Creating...
+google_project_service.services["serviceusage.googleapis.com"]: Creation complete after 4s [id=<project_id>/serviceusage.googleapis.com]
+google_project_service.services["logging.googleapis.com"]: Creation complete after 4s [id=<project_id>/logging.googleapis.com]
+google_project_service.services["storage.googleapis.com"]: Creation complete after 4s [id=<project_id>/storage.googleapis.com]
+google_project_service.services["monitoring.googleapis.com"]: Creating...
+google_project_service.services["monitoring.googleapis.com"]: Creation complete after 4s [id=<project_id>/monitoring.googleapis.com]
+google_project_service.services["iamcredentials.googleapis.com"]: Still creating... [00m10s elapsed]
+google_project_service.services["sts.googleapis.com"]: Still creating... [00m10s elapsed]
+google_project_service.services["container.googleapis.com"]: Still creating... [00m10s elapsed]
+google_project_service.services["compute.googleapis.com"]: Still creating... [00m10s elapsed]
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Still creating... [00m10s elapsed]
+google_service_account.deployer: Still creating... [00m10s elapsed]
+google_project_service.services["iam.googleapis.com"]: Still creating... [00m10s elapsed]
+google_service_account.deployer: Creation complete after 14s [id=projects/<project_id>/serviceAccounts/github-deployer@<project_id>.iam.gserviceaccount.com]
+google_project_iam_member.deployer["roles/container.clusterViewer"]: Creating...
+google_project_iam_member.deployer["roles/container.developer"]: Creating...
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Still creating... [00m20s elapsed]
+google_project_service.services["iamcredentials.googleapis.com"]: Still creating... [00m20s elapsed]
+google_project_service.services["iam.googleapis.com"]: Still creating... [00m20s elapsed]
+google_project_service.services["sts.googleapis.com"]: Still creating... [00m20s elapsed]
+google_project_service.services["compute.googleapis.com"]: Still creating... [00m20s elapsed]
+google_project_service.services["container.googleapis.com"]: Still creating... [00m20s elapsed]
+google_project_iam_member.deployer["roles/container.clusterViewer"]: Creation complete after 9s [id=<project_id>/roles/container.clusterViewer/serviceAccount:github-deployer@<project_id>.iam.gserviceaccount.com]
+google_project_iam_member.deployer["roles/container.developer"]: Creation complete after 9s [id=<project_id>/roles/container.developer/serviceAccount:github-deployer@<project_id>.iam.gserviceaccount.com]
+google_project_service.services["compute.googleapis.com"]: Still creating... [00m30s elapsed]
+google_project_service.services["container.googleapis.com"]: Still creating... [00m30s elapsed]
+google_project_service.services["iam.googleapis.com"]: Still creating... [00m30s elapsed]
+google_project_service.services["sts.googleapis.com"]: Still creating... [00m30s elapsed]
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Still creating... [00m30s elapsed]
+google_project_service.services["iamcredentials.googleapis.com"]: Still creating... [00m30s elapsed]
+google_project_service.services["iamcredentials.googleapis.com"]: Still creating... [00m40s elapsed]
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Still creating... [00m40s elapsed]
+google_project_service.services["container.googleapis.com"]: Still creating... [00m40s elapsed]
+google_project_service.services["compute.googleapis.com"]: Still creating... [00m40s elapsed]
+google_project_service.services["iam.googleapis.com"]: Still creating... [00m40s elapsed]
+google_project_service.services["sts.googleapis.com"]: Still creating... [00m40s elapsed]
+google_project_service.services["compute.googleapis.com"]: Still creating... [00m50s elapsed]
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Still creating... [00m50s elapsed]
+google_project_service.services["iam.googleapis.com"]: Still creating... [00m50s elapsed]
+google_project_service.services["iamcredentials.googleapis.com"]: Still creating... [00m50s elapsed]
+google_project_service.services["sts.googleapis.com"]: Still creating... [00m50s elapsed]
+google_project_service.services["container.googleapis.com"]: Still creating... [00m50s elapsed]
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Still creating... [01m00s elapsed]
+google_project_service.services["compute.googleapis.com"]: Still creating... [01m00s elapsed]
+google_project_service.services["iam.googleapis.com"]: Still creating... [01m00s elapsed]
+google_project_service.services["sts.googleapis.com"]: Still creating... [01m00s elapsed]
+google_project_service.services["iamcredentials.googleapis.com"]: Still creating... [01m00s elapsed]
+google_project_service.services["container.googleapis.com"]: Still creating... [01m00s elapsed]
+google_project_service.services["container.googleapis.com"]: Creation complete after 1m5s [id=<project_id>/container.googleapis.com]
+google_project_service.services["compute.googleapis.com"]: Creation complete after 1m5s [id=<project_id>/compute.googleapis.com]
+google_project_service.services["cloudresourcemanager.googleapis.com"]: Creation complete after 1m5s [id=<project_id>/cloudresourcemanager.googleapis.com]
+google_project_service.services["iamcredentials.googleapis.com"]: Creation complete after 1m5s [id=<project_id>/iamcredentials.googleapis.com]
+google_project_service.services["sts.googleapis.com"]: Creation complete after 1m5s [id=<project_id>/sts.googleapis.com]
+google_project_service.services["iam.googleapis.com"]: Creation complete after 1m5s [id=<project_id>/iam.googleapis.com]
+google_iam_workload_identity_pool.github: Creating...
+google_storage_bucket.terraform_state: Creating...
+google_storage_bucket.terraform_state: Creation complete after 2s [id=<project_id>-tfstate]
+google_iam_workload_identity_pool.github: Still creating... [00m10s elapsed]
+google_iam_workload_identity_pool.github: Creation complete after 11s [id=projects/<project_id>/locations/global/workloadIdentityPools/github]
+google_service_account_iam_member.deployer_workload_identity: Creating...
+google_iam_workload_identity_pool_provider.github: Creating...
+google_service_account_iam_member.deployer_workload_identity: Creation complete after 6s [id=projects/<project_id>/serviceAccounts/github-deployer@<project_id>.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/principalSet://iam.googleapis.com/projects/<project_number>/locations/global/workloadIdentityPools/github/attribute.environment/production]
+google_iam_workload_identity_pool_provider.github: Still creating... [00m10s elapsed]
+google_iam_workload_identity_pool_provider.github: Creation complete after 12s [id=projects/<project_id>/locations/global/workloadIdentityPools/github/providers/github-actions]
+
+Apply complete! Resources: 17 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+deployer_service_account = "github-deployer@<project_id>.iam.gserviceaccount.com"
+state_bucket = "<project_id>-tfstate"
+workload_identity_provider = "projects/<project_number>/locations/global/workloadIdentityPools/github/providers/github-actions"
