@@ -1,0 +1,1517 @@
+# terraform destroy, цель staging, 2026-12-06T15:54:11Z, Terraform v1.17.2
+module.kubernetes.google_service_account.nodes: Refreshing state... [id=projects/<project_id>/serviceAccounts/gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.storage.google_service_account.workload: Refreshing state... [id=projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com]
+module.network.google_compute_network.vpc: Refreshing state... [id=projects/<project_id>/global/networks/credit-scoring-staging]
+module.storage.google_storage_bucket.artifacts: Refreshing state... [id=<project_id>-credit-scoring-staging]
+module.network.google_compute_router.router: Refreshing state... [id=projects/<project_id>/regions/europe-west1/routers/credit-scoring-staging]
+module.network.google_compute_firewall.allow_health_checks: Refreshing state... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-allow-health-checks]
+module.network.google_compute_firewall.allow_control_plane_webhooks: Refreshing state... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-allow-webhooks]
+module.network.google_compute_firewall.deny_all_ingress: Refreshing state... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-deny-all-ingress]
+module.network.google_compute_subnetwork.nodes: Refreshing state... [id=projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes]
+module.network.google_compute_firewall.allow_internal: Refreshing state... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-allow-internal]
+module.network.google_compute_router_nat.nat: Refreshing state... [id=<project_id>/europe-west1/credit-scoring-staging/credit-scoring-staging]
+module.kubernetes.google_project_iam_member.nodes["roles/stackdriver.resourceMetadata.writer"]: Refreshing state... [id=<project_id>/roles/stackdriver.resourceMetadata.writer/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/logging.logWriter"]: Refreshing state... [id=<project_id>/roles/logging.logWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/monitoring.viewer"]: Refreshing state... [id=<project_id>/roles/monitoring.viewer/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/autoscaling.metricsWriter"]: Refreshing state... [id=<project_id>/roles/autoscaling.metricsWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.storage.google_storage_bucket_iam_member.workload_reader: Refreshing state... [id=b/<project_id>-credit-scoring-staging/roles/storage.objectViewer/serviceAccount:credit-scoring-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/monitoring.metricWriter"]: Refreshing state... [id=<project_id>/roles/monitoring.metricWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_container_cluster.cluster: Refreshing state... [id=projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging]
+module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"]: Refreshing state... [id=projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:<project_id>.svc.id.goog[credit-scoring-staging/trainer]]
+module.monitoring.google_logging_metric.backend_errors: Refreshing state... [id=credit_scoring_staging_backend_errors]
+module.monitoring.google_monitoring_alert_policy.container_restarts: Refreshing state... [id=projects/<project_id>/alertPolicies/3339274724608072440]
+module.monitoring.google_monitoring_alert_policy.node_cpu: Refreshing state... [id=projects/<project_id>/alertPolicies/9295547580459190864]
+module.kubernetes.google_container_node_pool.cpu: Refreshing state... [id=projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging/nodePools/cpu]
+module.monitoring.google_monitoring_dashboard.cluster: Refreshing state... [id=projects/<project_number>/dashboards/1d8979c5-3298-4714-bb39-3f56dda951bd]
+module.monitoring.google_monitoring_alert_policy.backend_errors: Refreshing state... [id=projects/<project_id>/alertPolicies/11153966665147759921]
+
+Terraform used the selected providers to generate the following execution
+plan. Resource actions are indicated with the following symbols:
+  - destroy
+
+Terraform will perform the following actions:
+
+  # module.kubernetes.google_container_cluster.cluster will be destroyed
+  - resource "google_container_cluster" "cluster" {
+      - autopilot_privileged_admission           = [] -> null
+      - cluster_ipv4_cidr                        = "10.20.0.0/16" -> null
+      - datapath_provider                        = "ADVANCED_DATAPATH" -> null
+      - default_max_pods_per_node                = 110 -> null
+      - deletion_policy                          = "DELETE" -> null
+      - deletion_protection                      = false -> null
+      - disable_l4_lb_firewall_reconciliation    = false -> null
+      - effective_labels                         = {
+          - "application"                = "credit-scoring"
+          - "environment"                = "staging"
+          - "goog-terraform-provisioned" = "true"
+          - "managed_by"                 = "terraform"
+        } -> null
+      - enable_autopilot                         = false -> null
+      - enable_cilium_clusterwide_network_policy = false -> null
+      - enable_fqdn_network_policy               = false -> null
+      - enable_intranode_visibility              = false -> null
+      - enable_kubernetes_alpha                  = false -> null
+      - enable_l4_ilb_subsetting                 = false -> null
+      - enable_legacy_abac                       = false -> null
+      - enable_multi_networking                  = false -> null
+      - enable_shielded_nodes                    = true -> null
+      - enable_tpu                               = false -> null
+      - endpoint                                 = "34.140.158.169" -> null
+      - id                                       = "projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging" -> null
+      - initial_node_count                       = 1 -> null
+      - label_fingerprint                        = "27cdadf0" -> null
+      - location                                 = "europe-west1-b" -> null
+      - logging_service                          = "logging.googleapis.com/kubernetes" -> null
+      - master_version                           = "1.36.4-gke.2377003" -> null
+      - monitoring_service                       = "monitoring.googleapis.com/kubernetes" -> null
+      - name                                     = "credit-scoring-staging" -> null
+      - network                                  = "projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - networking_mode                          = "VPC_NATIVE" -> null
+      - node_locations                           = [] -> null
+      - node_version                             = "1.36.4-gke.2377003" -> null
+      - project                                  = "<project_id>" -> null
+      - remove_default_node_pool                 = true -> null
+      - resource_labels                          = {
+          - "application" = "credit-scoring"
+          - "environment" = "staging"
+        } -> null
+      - self_link                                = "https://container.googleapis.com/v1/projects/<project_id>/zones/europe-west1-b/clusters/credit-scoring-staging" -> null
+      - services_ipv4_cidr                       = "10.30.0.0/20" -> null
+      - subnetwork                               = "projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes" -> null
+      - terraform_labels                         = {
+          - "application"                = "credit-scoring"
+          - "environment"                = "staging"
+          - "goog-terraform-provisioned" = "true"
+          - "managed_by"                 = "terraform"
+        } -> null
+        # (5 unchanged attributes hidden)
+
+      - addons_config {
+          - dns_cache_config {
+              - enabled = true -> null
+            }
+          - gce_persistent_disk_csi_driver_config {
+              - enabled = true -> null
+            }
+          - gcp_filestore_csi_driver_config {
+              - enabled = true -> null
+            }
+          - horizontal_pod_autoscaling {
+              - disabled = false -> null
+            }
+          - http_load_balancing {
+              - disabled = true -> null
+            }
+          - network_policy_config {
+              - disabled = true -> null
+            }
+          - node_readiness_config {
+              - enabled = false -> null
+            }
+          - slurm_operator_config {
+              - enabled = false -> null
+            }
+        }
+
+      - anonymous_authentication_config {
+          - mode = "LIMITED" -> null
+        }
+
+      - binary_authorization {
+          - enabled         = false -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - cluster_autoscaling {
+          - auto_provisioning_locations   = [] -> null
+          - autoscaling_profile           = "OPTIMIZE_UTILIZATION" -> null
+          - default_compute_class_enabled = false -> null
+          - enabled                       = false -> null
+
+          - auto_provisioning_defaults {
+              - disk_size         = 0 -> null
+              - image_type        = "COS_CONTAINERD" -> null
+              - oauth_scopes      = [
+                  - "https://www.googleapis.com/auth/devstorage.read_only",
+                  - "https://www.googleapis.com/auth/logging.write",
+                  - "https://www.googleapis.com/auth/monitoring",
+                  - "https://www.googleapis.com/auth/service.management.readonly",
+                  - "https://www.googleapis.com/auth/servicecontrol",
+                  - "https://www.googleapis.com/auth/trace.append",
+                ] -> null
+              - service_account   = "default" -> null
+                # (3 unchanged attributes hidden)
+
+              - management {
+                  - auto_repair     = true -> null
+                  - auto_upgrade    = true -> null
+                  - upgrade_options = [] -> null
+                }
+            }
+        }
+
+      - control_plane_endpoints_config {
+          - dns_endpoint_config {
+              - allow_external_traffic    = true -> null
+              - enable_k8s_certs_via_dns  = false -> null
+              - enable_k8s_tokens_via_dns = false -> null
+              - endpoint                  = "gke-1eeedea952ee4060b4ab9de6c3849eff57a3-<project_number>.europe-west1-b.gke.goog" -> null
+            }
+          - ip_endpoints_config {
+              - enabled = true -> null
+            }
+        }
+
+      - database_encryption {
+          - state    = "DECRYPTED" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - default_snat_status {
+          - disabled = false -> null
+        }
+
+      - enterprise_config {
+          - cluster_tier = "STANDARD" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - ip_allocation_policy {
+          - cluster_ipv4_cidr_block       = "10.20.0.0/16" -> null
+          - cluster_secondary_range_name  = "pods" -> null
+          - services_ipv4_cidr_block      = "10.30.0.0/20" -> null
+          - services_secondary_range_name = "services" -> null
+          - stack_type                    = "IPV4" -> null
+
+          - network_tier_config {
+              - network_tier = "NETWORK_TIER_DEFAULT" -> null
+            }
+
+          - pod_cidr_overprovision_config {
+              - disabled = false -> null
+            }
+        }
+
+      - logging_config {
+          - enable_components = [
+              - "SYSTEM_COMPONENTS",
+              - "WORKLOADS",
+            ] -> null
+        }
+
+      - maintenance_policy {
+          - recurring_window {
+              - end_time   = "2026-01-01T05:00:00Z" -> null
+              - recurrence = "FREQ=WEEKLY;BYDAY=SA,SU" -> null
+              - start_time = "2026-01-01T01:00:00Z" -> null
+            }
+        }
+
+      - master_auth {
+          - cluster_ca_certificate = "LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVMRENDQXBTZ0F3SUJBZ0lRWUtIQWtoNFVQMit3bmRqWEJBVm42akFOQmdrcWhraUc5dzBCQVFzRkFEQXYKTVMwd0t3WURWUVFERXlSbFkyUTBOekUyWWkxa1lXSmtMVFF4WldVdE9USTVZaTAwTURkak1XRXpNemM0T0RZdwpJQmNOTWpZeE1qQTJNVEkxTlRRNFdoZ1BNakExTmpFeE1qZ3hNelUxTkRoYU1DOHhMVEFyQmdOVkJBTVRKR1ZqClpEUTNNVFppTFdSaFltUXROREZsWlMwNU1qbGlMVFF3TjJNeFlUTXpOemc0TmpDQ0FhSXdEUVlKS29aSWh2Y04KQVFFQkJRQURnZ0dQQURDQ0FZb0NnZ0dCQUpnckV4aVNGNXFnNkM0NkIyNHVBQ3pXVjhwcXlRVm9NUUdtWCtlTAoxZXR0aFkveWc0VEM4ampRRnFKUTJFY0lzSjRnbmc2N2JFUy9DbXM1SW5aM3hBRDNjbkVaeGQwbXVRRDV3c2ljCkZ0QTVWRXMrN1VOb1piMEVEY0tWM3ppeXFlRERjb0hjK0V0QW5rRXVzQWQ5Sjk0Z2RReFN5NGxrZGJvbjg4NG4KNGwrRmd4cGFqeitRcUthbStjd1VwcjBCd24zN2djZUN0UWcrV0JuZUF3MXdXVVJFRGI0cTFBWk5QeWgwN3RNYgp5SlEwdXJ2M3docGd3UzVwT3lld1Z3Z0FsdGRGbFpkTGx5WTRVbWQ1VG9PNnZhU0ZhYXJ2V0txZ1hCY1c0VFMxCm1UNEdDamk3Z3Y5TWRDUUZIVzVvb3AwYlhGRzhQSkgzMk9yc2hPUXV5em9yWWpYWmtzcHRna1l1dTRBNWRBdVAKdm9qVUlrVEpFOW5rOS81YUxWY3JCYVM0VG9tZHMxZFVIankxb2VMbEVwRXNTV2NGMzFBNkdlQ1FzQjJLNnh1LworTHhsN05sNnJ3cVpKZmdRcmQ2OWcxYjB4RVNDY1JxNDdob2ttQ0tNS2k5ZXZWMktTSHkrVDZNeHZMcnZXWnZECkxGWm9aM2tyTVFiTnFBNjlxQlp4WXk5VW1RSURBUUFCbzBJd1FEQU9CZ05WSFE4QkFmOEVCQU1DQWdRd0R3WUQKVlIwVEFRSC9CQVV3QXdFQi96QWRCZ05WSFE0RUZnUVVxTjQwOHRrR1lpRDRIcGZ4bHNtQWNlREtVbE13RFFZSgpLb1pJaHZjTkFRRUxCUUFEZ2dHQkFGOWtnbzlWLzNKd3NOcVFHcHNTeFV1amlUYXVVNTU2MG9ZdzhtZTcrL0ErCmt5ZzArU1RiekVIVStsbmd5NDczU01aMWxnNUQrNDUyVm52cnRQaFNpYllQdlZOaldjcXY4NVdNcnZSem5XSTQKalJxR2phMkZDcDU3SzRPWDVVTi9NQzNzRDVSWUIyUmVzUkhmY0wwNG50NlNKeThUcE9NOUsvYnA1aE91dlRpegppdWVXOHIvdllmVi9hNGl1L3pTd2JMenhpTjZNQkp0SEtud0hPcWoxYlcxSG5LLzBIa3NEY2FDRmFCdFpMQlNFClFVblZhaVcxR3B1WTJLNWxURVFxSXJjY3g2VTJoMlhsNHQwQmdNUVZKU1BjS2NXc0MwNVR0Y05sZkZteDh4SGEKNWcyekdUYytiSFVJNDhMUExzLy8rOFBjdFBieDB5L2VUYzJjL1FiejN6YjJ3UjJxUE5qRWhBL3FOVFM0MVJyaAplWUx3MUJUNW9keUFZZkgvemJyTjkzdHBhZE51RE1UQW0wVUpvMG82QllPMWJpNGd5UFo3RG1uZHFRTU94T2ZqClJMYjBVVDFyTVFzcE42bWJrUXNrbWFYSVkyWGt6ZDV0RDBmZVcyNjdkSDJFMFgvMmJEWDJrSDdXWkxSbXhscXEKM01WRmZET25kYjVzcWFvdzJMeXJFdz09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K" -> null
+            # (2 unchanged attributes hidden)
+
+          - client_certificate_config {
+              - issue_client_certificate = false -> null
+            }
+        }
+
+      - master_authorized_networks_config {
+          - gcp_public_cidrs_access_enabled      = false -> null
+          - private_endpoint_enforcement_enabled = true -> null
+
+          - cidr_blocks {
+              - cidr_block   = "<authorized_network>" -> null
+              - display_name = "workstation" -> null
+            }
+        }
+
+      - monitoring_config {
+          - enable_components = [
+              - "SYSTEM_COMPONENTS",
+            ] -> null
+
+          - advanced_datapath_observability_config {
+              - enable_metrics = false -> null
+              - enable_relay   = false -> null
+            }
+
+          - managed_prometheus {
+              - enabled = false -> null
+            }
+        }
+
+      - network_policy {
+          - enabled  = false -> null
+          - provider = "PROVIDER_UNSPECIFIED" -> null
+        }
+
+      - node_config {
+          - disk_size_gb                = 50 -> null
+          - disk_type                   = "pd-balanced" -> null
+          - effective_taints            = [] -> null
+          - enable_confidential_storage = false -> null
+          - flex_start                  = false -> null
+          - image_type                  = "COS_CONTAINERD" -> null
+          - labels                      = {
+              - "application" = "credit-scoring"
+              - "environment" = "staging"
+              - "workload"    = "cpu"
+            } -> null
+          - local_ssd_count             = 0 -> null
+          - logging_variant             = "DEFAULT" -> null
+          - machine_type                = "e2-standard-2" -> null
+          - metadata                    = {
+              - "disable-legacy-endpoints" = "true"
+            } -> null
+          - oauth_scopes                = [
+              - "https://www.googleapis.com/auth/cloud-platform",
+            ] -> null
+          - preemptible                 = false -> null
+          - resource_labels             = {
+              - "goog-gke-node-pool-provisioning-model" = "spot"
+            } -> null
+          - resource_manager_tags       = {} -> null
+          - service_account             = "gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+          - spot                        = true -> null
+          - storage_pools               = [] -> null
+          - tags                        = [
+              - "credit-scoring-staging-node",
+            ] -> null
+            # (6 unchanged attributes hidden)
+
+          - boot_disk {
+              - disk_type              = "pd-balanced" -> null
+              - provisioned_iops       = 0 -> null
+              - provisioned_throughput = 0 -> null
+              - size_gb                = 50 -> null
+            }
+
+          - kubelet_config {
+              - allowed_unsafe_sysctls                      = [] -> null
+              - container_log_max_files                     = 0 -> null
+              - cpu_cfs_quota                               = false -> null
+              - eviction_max_pod_grace_period_seconds       = 0 -> null
+              - image_gc_high_threshold_percent             = 0 -> null
+              - image_gc_low_threshold_percent              = 0 -> null
+              - insecure_kubelet_readonly_port_enabled      = "FALSE" -> null
+              - max_parallel_image_pulls                    = 3 -> null
+              - pod_pids_limit                              = 0 -> null
+              - shutdown_grace_period_critical_pods_seconds = 0 -> null
+              - shutdown_grace_period_seconds               = 0 -> null
+              - single_process_oom_kill                     = false -> null
+                # (5 unchanged attributes hidden)
+            }
+
+          - node_image_config {
+              - image         = "gke-1364-gke2377003-cos-129-19506-505-8-c-pre" -> null
+              - image_project = "gke-node-images" -> null
+            }
+
+          - shielded_instance_config {
+              - enable_integrity_monitoring = true -> null
+              - enable_secure_boot          = true -> null
+            }
+
+          - windows_node_config {
+                # (1 unchanged attribute hidden)
+            }
+
+          - workload_metadata_config {
+              - mode = "GKE_METADATA" -> null
+            }
+        }
+
+      - node_creation_config {
+          - node_creation_mode = "VIA_KUBELET" -> null
+        }
+
+      - node_pool {
+          - ignore_node_count_changes   = false -> null
+          - initial_node_count          = 2 -> null
+          - instance_group_urls         = [
+              - "https://www.googleapis.com/compute/v1/projects/<project_id>/zones/europe-west1-b/instanceGroupManagers/gke-credit-scoring-staging-cpu-868cb7d3-grp",
+            ] -> null
+          - managed_instance_group_urls = [
+              - "https://www.googleapis.com/compute/v1/projects/<project_id>/zones/europe-west1-b/instanceGroups/gke-credit-scoring-staging-cpu-868cb7d3-grp",
+            ] -> null
+          - max_pods_per_node           = 110 -> null
+          - name                        = "cpu" -> null
+          - node_count                  = 2 -> null
+          - node_locations              = [
+              - "europe-west1-b",
+            ] -> null
+          - version                     = "1.36.4-gke.2377003" -> null
+            # (1 unchanged attribute hidden)
+
+          - autoscaling {
+              - location_policy      = "ANY" -> null
+              - max_node_count       = 4 -> null
+              - min_node_count       = 2 -> null
+              - total_max_node_count = 0 -> null
+              - total_min_node_count = 0 -> null
+            }
+
+          - management {
+              - auto_repair  = true -> null
+              - auto_upgrade = true -> null
+            }
+
+          - network_config {
+              - create_pod_range            = false -> null
+              - enable_private_nodes        = true -> null
+              - pod_ipv4_cidr_block         = "10.20.0.0/16" -> null
+              - pod_range                   = "pods" -> null
+              - subnetwork                  = "projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes" -> null
+                # (1 unchanged attribute hidden)
+            }
+
+          - node_config {
+              - disk_size_gb                = 50 -> null
+              - disk_type                   = "pd-balanced" -> null
+              - effective_taints            = [] -> null
+              - enable_confidential_storage = false -> null
+              - flex_start                  = false -> null
+              - image_type                  = "COS_CONTAINERD" -> null
+              - labels                      = {
+                  - "application" = "credit-scoring"
+                  - "environment" = "staging"
+                  - "workload"    = "cpu"
+                } -> null
+              - local_ssd_count             = 0 -> null
+              - logging_variant             = "DEFAULT" -> null
+              - machine_type                = "e2-standard-2" -> null
+              - metadata                    = {
+                  - "disable-legacy-endpoints" = "true"
+                } -> null
+              - oauth_scopes                = [
+                  - "https://www.googleapis.com/auth/cloud-platform",
+                ] -> null
+              - preemptible                 = false -> null
+              - resource_labels             = {
+                  - "goog-gke-node-pool-provisioning-model" = "spot"
+                } -> null
+              - resource_manager_tags       = {} -> null
+              - service_account             = "gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+              - spot                        = true -> null
+              - storage_pools               = [] -> null
+              - tags                        = [
+                  - "credit-scoring-staging-node",
+                ] -> null
+                # (6 unchanged attributes hidden)
+
+              - boot_disk {
+                  - disk_type              = "pd-balanced" -> null
+                  - provisioned_iops       = 0 -> null
+                  - provisioned_throughput = 0 -> null
+                  - size_gb                = 50 -> null
+                }
+
+              - kubelet_config {
+                  - allowed_unsafe_sysctls                      = [] -> null
+                  - container_log_max_files                     = 0 -> null
+                  - cpu_cfs_quota                               = false -> null
+                  - eviction_max_pod_grace_period_seconds       = 0 -> null
+                  - image_gc_high_threshold_percent             = 0 -> null
+                  - image_gc_low_threshold_percent              = 0 -> null
+                  - insecure_kubelet_readonly_port_enabled      = "FALSE" -> null
+                  - max_parallel_image_pulls                    = 3 -> null
+                  - pod_pids_limit                              = 0 -> null
+                  - shutdown_grace_period_critical_pods_seconds = 0 -> null
+                  - shutdown_grace_period_seconds               = 0 -> null
+                  - single_process_oom_kill                     = false -> null
+                    # (5 unchanged attributes hidden)
+                }
+
+              - node_image_config {
+                  - image         = "gke-1364-gke2377003-cos-129-19506-505-8-c-pre" -> null
+                  - image_project = "gke-node-images" -> null
+                }
+
+              - shielded_instance_config {
+                  - enable_integrity_monitoring = true -> null
+                  - enable_secure_boot          = true -> null
+                }
+
+              - windows_node_config {
+                    # (1 unchanged attribute hidden)
+                }
+
+              - workload_metadata_config {
+                  - mode = "GKE_METADATA" -> null
+                }
+            }
+
+          - upgrade_settings {
+              - max_surge       = 1 -> null
+              - max_unavailable = 0 -> null
+              - strategy        = "SURGE" -> null
+            }
+        }
+
+      - node_pool_auto_config {
+          - resource_manager_tags = {} -> null
+
+          - node_kubelet_config {
+              - insecure_kubelet_readonly_port_enabled = "FALSE" -> null
+            }
+        }
+
+      - node_pool_defaults {
+          - node_config_defaults {
+              - insecure_kubelet_readonly_port_enabled = "FALSE" -> null
+              - logging_variant                        = "DEFAULT" -> null
+            }
+        }
+
+      - notification_config {
+          - pubsub {
+              - enabled = false -> null
+                # (1 unchanged attribute hidden)
+            }
+        }
+
+      - pod_autoscaling {
+          - hpa_profile = "PERFORMANCE" -> null
+        }
+
+      - private_cluster_config {
+          - enable_private_endpoint     = false -> null
+          - enable_private_nodes        = true -> null
+          - master_ipv4_cidr_block      = "172.16.0.0/28" -> null
+          - private_endpoint            = "172.16.0.2" -> null
+          - private_endpoint_subnetwork = "projects/<project_id>/regions/europe-west1/subnetworks/gke-credit-scoring-staging-95a2a40a-pe-subnet" -> null
+          - public_endpoint             = "34.140.158.169" -> null
+            # (1 unchanged attribute hidden)
+
+          - master_global_access_config {
+              - enabled = false -> null
+            }
+        }
+
+      - rbac_binding_config {
+          - enable_insecure_binding_system_authenticated   = true -> null
+          - enable_insecure_binding_system_unauthenticated = true -> null
+        }
+
+      - release_channel {
+          - channel = "REGULAR" -> null
+        }
+
+      - secret_manager_config {
+          - enabled = false -> null
+        }
+
+      - secret_sync_config {
+          - enabled = false -> null
+        }
+
+      - security_posture_config {
+          - mode               = "BASIC" -> null
+          - vulnerability_mode = "VULNERABILITY_MODE_UNSPECIFIED" -> null
+        }
+
+      - service_external_ips_config {
+          - enabled = false -> null
+        }
+
+      - workload_identity_config {
+          - workload_pool = "<project_id>.svc.id.goog" -> null
+        }
+    }
+
+  # module.kubernetes.google_container_node_pool.cpu will be destroyed
+  - resource "google_container_node_pool" "cpu" {
+      - cluster                     = "projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging" -> null
+      - deletion_policy             = "DELETE" -> null
+      - id                          = "projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging/nodePools/cpu" -> null
+      - ignore_node_count_changes   = false -> null
+      - initial_node_count          = 2 -> null
+      - instance_group_urls         = [
+          - "https://www.googleapis.com/compute/v1/projects/<project_id>/zones/europe-west1-b/instanceGroupManagers/gke-credit-scoring-staging-cpu-868cb7d3-grp",
+        ] -> null
+      - location                    = "europe-west1-b" -> null
+      - managed_instance_group_urls = [
+          - "https://www.googleapis.com/compute/v1/projects/<project_id>/zones/europe-west1-b/instanceGroups/gke-credit-scoring-staging-cpu-868cb7d3-grp",
+        ] -> null
+      - max_pods_per_node           = 110 -> null
+      - name                        = "cpu" -> null
+      - node_count                  = 2 -> null
+      - node_locations              = [
+          - "europe-west1-b",
+        ] -> null
+      - project                     = "<project_id>" -> null
+      - version                     = "1.36.4-gke.2377003" -> null
+        # (1 unchanged attribute hidden)
+
+      - autoscaling {
+          - location_policy      = "ANY" -> null
+          - max_node_count       = 4 -> null
+          - min_node_count       = 2 -> null
+          - total_max_node_count = 0 -> null
+          - total_min_node_count = 0 -> null
+        }
+
+      - management {
+          - auto_repair  = true -> null
+          - auto_upgrade = true -> null
+        }
+
+      - network_config {
+          - create_pod_range            = false -> null
+          - enable_private_nodes        = true -> null
+          - pod_ipv4_cidr_block         = "10.20.0.0/16" -> null
+          - pod_range                   = "pods" -> null
+          - subnetwork                  = "projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes" -> null
+            # (1 unchanged attribute hidden)
+        }
+
+      - node_config {
+          - disk_size_gb                = 50 -> null
+          - disk_type                   = "pd-balanced" -> null
+          - effective_taints            = [] -> null
+          - enable_confidential_storage = false -> null
+          - flex_start                  = false -> null
+          - image_type                  = "COS_CONTAINERD" -> null
+          - labels                      = {
+              - "application" = "credit-scoring"
+              - "environment" = "staging"
+              - "workload"    = "cpu"
+            } -> null
+          - local_ssd_count             = 0 -> null
+          - logging_variant             = "DEFAULT" -> null
+          - machine_type                = "e2-standard-2" -> null
+          - metadata                    = {
+              - "disable-legacy-endpoints" = "true"
+            } -> null
+          - oauth_scopes                = [
+              - "https://www.googleapis.com/auth/cloud-platform",
+            ] -> null
+          - preemptible                 = false -> null
+          - resource_labels             = {
+              - "goog-gke-node-pool-provisioning-model" = "spot"
+            } -> null
+          - resource_manager_tags       = {} -> null
+          - service_account             = "gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+          - spot                        = true -> null
+          - storage_pools               = [] -> null
+          - tags                        = [
+              - "credit-scoring-staging-node",
+            ] -> null
+            # (6 unchanged attributes hidden)
+
+          - boot_disk {
+              - disk_type              = "pd-balanced" -> null
+              - provisioned_iops       = 0 -> null
+              - provisioned_throughput = 0 -> null
+              - size_gb                = 50 -> null
+            }
+
+          - kubelet_config {
+              - allowed_unsafe_sysctls                      = [] -> null
+              - container_log_max_files                     = 0 -> null
+              - cpu_cfs_quota                               = false -> null
+              - eviction_max_pod_grace_period_seconds       = 0 -> null
+              - image_gc_high_threshold_percent             = 0 -> null
+              - image_gc_low_threshold_percent              = 0 -> null
+              - insecure_kubelet_readonly_port_enabled      = "FALSE" -> null
+              - max_parallel_image_pulls                    = 3 -> null
+              - pod_pids_limit                              = 0 -> null
+              - shutdown_grace_period_critical_pods_seconds = 0 -> null
+              - shutdown_grace_period_seconds               = 0 -> null
+              - single_process_oom_kill                     = false -> null
+                # (5 unchanged attributes hidden)
+            }
+
+          - node_image_config {
+              - image         = "gke-1364-gke2377003-cos-129-19506-505-8-c-pre" -> null
+              - image_project = "gke-node-images" -> null
+            }
+
+          - shielded_instance_config {
+              - enable_integrity_monitoring = true -> null
+              - enable_secure_boot          = true -> null
+            }
+
+          - windows_node_config {
+                # (1 unchanged attribute hidden)
+            }
+
+          - workload_metadata_config {
+              - mode = "GKE_METADATA" -> null
+            }
+        }
+
+      - upgrade_settings {
+          - max_surge       = 1 -> null
+          - max_unavailable = 0 -> null
+          - strategy        = "SURGE" -> null
+        }
+    }
+
+  # module.kubernetes.google_project_iam_member.nodes["roles/autoscaling.metricsWriter"] will be destroyed
+  - resource "google_project_iam_member" "nodes" {
+      - etag    = "BwZh93dO53c=" -> null
+      - id      = "<project_id>/roles/autoscaling.metricsWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member  = "serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project = "<project_id>" -> null
+      - role    = "roles/autoscaling.metricsWriter" -> null
+    }
+
+  # module.kubernetes.google_project_iam_member.nodes["roles/logging.logWriter"] will be destroyed
+  - resource "google_project_iam_member" "nodes" {
+      - etag    = "BwZh93dO53c=" -> null
+      - id      = "<project_id>/roles/logging.logWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member  = "serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project = "<project_id>" -> null
+      - role    = "roles/logging.logWriter" -> null
+    }
+
+  # module.kubernetes.google_project_iam_member.nodes["roles/monitoring.metricWriter"] will be destroyed
+  - resource "google_project_iam_member" "nodes" {
+      - etag    = "BwZh93dO53c=" -> null
+      - id      = "<project_id>/roles/monitoring.metricWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member  = "serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project = "<project_id>" -> null
+      - role    = "roles/monitoring.metricWriter" -> null
+    }
+
+  # module.kubernetes.google_project_iam_member.nodes["roles/monitoring.viewer"] will be destroyed
+  - resource "google_project_iam_member" "nodes" {
+      - etag    = "BwZh93dO53c=" -> null
+      - id      = "<project_id>/roles/monitoring.viewer/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member  = "serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project = "<project_id>" -> null
+      - role    = "roles/monitoring.viewer" -> null
+    }
+
+  # module.kubernetes.google_project_iam_member.nodes["roles/stackdriver.resourceMetadata.writer"] will be destroyed
+  - resource "google_project_iam_member" "nodes" {
+      - etag    = "BwZh93dO53c=" -> null
+      - id      = "<project_id>/roles/stackdriver.resourceMetadata.writer/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member  = "serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project = "<project_id>" -> null
+      - role    = "roles/stackdriver.resourceMetadata.writer" -> null
+    }
+
+  # module.kubernetes.google_service_account.nodes will be destroyed
+  - resource "google_service_account" "nodes" {
+      - account_id      = "gke-nodes-staging" -> null
+      - deletion_policy = "DELETE" -> null
+      - disabled        = false -> null
+      - display_name    = "Узлы GKE credit-scoring-staging" -> null
+      - email           = "gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - id              = "projects/<project_id>/serviceAccounts/gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member          = "serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - name            = "projects/<project_id>/serviceAccounts/gke-nodes-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project         = "<project_id>" -> null
+      - unique_id       = "118276254547897871330" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.monitoring.google_logging_metric.backend_errors will be destroyed
+  - resource "google_logging_metric" "backend_errors" {
+      - deletion_policy  = "DELETE" -> null
+      - disabled         = false -> null
+      - filter           = "resource.type=\"k8s_container\" AND resource.labels.cluster_name=\"credit-scoring-staging\" AND resource.labels.namespace_name=~\"^credit-scoring\" AND resource.labels.container_name=\"backend\" AND jsonPayload.level=\"ERROR\"" -> null
+      - id               = "credit_scoring_staging_backend_errors" -> null
+      - label_extractors = {} -> null
+      - name             = "credit_scoring_staging_backend_errors" -> null
+      - project          = "<project_id>" -> null
+        # (3 unchanged attributes hidden)
+
+      - metric_descriptor {
+          - metric_kind  = "DELTA" -> null
+          - unit         = "1" -> null
+          - value_type   = "INT64" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.monitoring.google_monitoring_alert_policy.backend_errors will be destroyed
+  - resource "google_monitoring_alert_policy" "backend_errors" {
+      - combiner              = "OR" -> null
+      - creation_record       = [
+          - {
+              - mutate_time = "2026-12-06T14:03:12.524673407Z"
+              - mutated_by  = "ak733431408@gmail.com"
+            },
+        ] -> null
+      - deletion_policy       = "DELETE" -> null
+      - display_name          = "credit-scoring staging: ошибки в логах backend" -> null
+      - enabled               = true -> null
+      - id                    = "projects/<project_id>/alertPolicies/11153966665147759921" -> null
+      - name                  = "projects/<project_id>/alertPolicies/11153966665147759921" -> null
+      - notification_channels = [] -> null
+      - project               = "<project_id>" -> null
+      - user_labels           = {} -> null
+        # (1 unchanged attribute hidden)
+
+      - conditions {
+          - display_name = "Больше 10 записей уровня ERROR за 5 минут" -> null
+          - name         = "projects/<project_id>/alertPolicies/11153966665147759921/conditions/11153966665147757338" -> null
+
+          - condition_threshold {
+              - comparison              = "COMPARISON_GT" -> null
+              - duration                = "0s" -> null
+              - filter                  = "resource.type=\"k8s_container\" AND metric.type=\"logging.googleapis.com/user/credit_scoring_staging_backend_errors\"" -> null
+              - threshold_value         = 10 -> null
+                # (2 unchanged attributes hidden)
+
+              - aggregations {
+                  - alignment_period     = "300s" -> null
+                  - cross_series_reducer = "REDUCE_SUM" -> null
+                  - group_by_fields      = [] -> null
+                  - per_series_aligner   = "ALIGN_DELTA" -> null
+                }
+            }
+        }
+
+      - documentation {
+          - content   = "Backend пишет ошибки. Открыть логи контейнера backend в Logs Explorer с фильтром jsonPayload.level=\"ERROR\"." -> null
+          - mime_type = "text/markdown" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.monitoring.google_monitoring_alert_policy.container_restarts will be destroyed
+  - resource "google_monitoring_alert_policy" "container_restarts" {
+      - combiner              = "OR" -> null
+      - creation_record       = [
+          - {
+              - mutate_time = "2026-12-06T14:03:10.449768852Z"
+              - mutated_by  = "ak733431408@gmail.com"
+            },
+        ] -> null
+      - deletion_policy       = "DELETE" -> null
+      - display_name          = "credit-scoring staging: перезапуски контейнеров" -> null
+      - enabled               = true -> null
+      - id                    = "projects/<project_id>/alertPolicies/3339274724608072440" -> null
+      - name                  = "projects/<project_id>/alertPolicies/3339274724608072440" -> null
+      - notification_channels = [] -> null
+      - project               = "<project_id>" -> null
+      - user_labels           = {} -> null
+        # (1 unchanged attribute hidden)
+
+      - conditions {
+          - display_name = "Больше 3 перезапусков за 15 минут" -> null
+          - name         = "projects/<project_id>/alertPolicies/3339274724608072440/conditions/3339274724608072661" -> null
+
+          - condition_threshold {
+              - comparison              = "COMPARISON_GT" -> null
+              - duration                = "0s" -> null
+              - filter                  = "resource.type=\"k8s_container\" AND resource.label.\"cluster_name\"=\"credit-scoring-staging\" AND resource.label.\"namespace_name\"=starts_with(\"credit-scoring\") AND metric.type=\"kubernetes.io/container/restart_count\"" -> null
+              - threshold_value         = 3 -> null
+                # (2 unchanged attributes hidden)
+
+              - aggregations {
+                  - alignment_period     = "900s" -> null
+                  - cross_series_reducer = "REDUCE_SUM" -> null
+                  - group_by_fields      = [
+                      - "resource.label.\"container_name\"",
+                    ] -> null
+                  - per_series_aligner   = "ALIGN_DELTA" -> null
+                }
+            }
+        }
+
+      - documentation {
+          - content   = "Контейнеры в credit-scoring* перезапускаются. Проверить события пода и логи предыдущего запуска." -> null
+          - mime_type = "text/markdown" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.monitoring.google_monitoring_alert_policy.node_cpu will be destroyed
+  - resource "google_monitoring_alert_policy" "node_cpu" {
+      - combiner              = "OR" -> null
+      - creation_record       = [
+          - {
+              - mutate_time = "2026-12-06T14:03:08.225760662Z"
+              - mutated_by  = "ak733431408@gmail.com"
+            },
+        ] -> null
+      - deletion_policy       = "DELETE" -> null
+      - display_name          = "credit-scoring staging: загрузка CPU узлов" -> null
+      - enabled               = true -> null
+      - id                    = "projects/<project_id>/alertPolicies/9295547580459190864" -> null
+      - name                  = "projects/<project_id>/alertPolicies/9295547580459190864" -> null
+      - notification_channels = [] -> null
+      - project               = "<project_id>" -> null
+      - user_labels           = {} -> null
+        # (1 unchanged attribute hidden)
+
+      - conditions {
+          - display_name = "CPU узла выше 80 % из выделяемого" -> null
+          - name         = "projects/<project_id>/alertPolicies/9295547580459190864/conditions/9295547580459191773" -> null
+
+          - condition_threshold {
+              - comparison              = "COMPARISON_GT" -> null
+              - duration                = "600s" -> null
+              - filter                  = "resource.type=\"k8s_node\" AND resource.label.\"cluster_name\"=\"credit-scoring-staging\" AND metric.type=\"kubernetes.io/node/cpu/allocatable_utilization\"" -> null
+              - threshold_value         = 0.8 -> null
+                # (2 unchanged attributes hidden)
+
+              - aggregations {
+                  - alignment_period     = "60s" -> null
+                  - group_by_fields      = [] -> null
+                  - per_series_aligner   = "ALIGN_MEAN" -> null
+                    # (1 unchanged attribute hidden)
+                }
+            }
+        }
+
+      - documentation {
+          - content   = "Узлы кластера credit-scoring-staging загружены дольше 10 минут. Проверить HPA и автомасштабирование пула cpu." -> null
+          - mime_type = "text/markdown" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.monitoring.google_monitoring_dashboard.cluster will be destroyed
+  - resource "google_monitoring_dashboard" "cluster" {
+      - dashboard_json  = jsonencode(
+            {
+              - displayName = "credit-scoring staging"
+              - etag        = "af9e905ac5317ff02a552e7786c189f6"
+              - gridLayout  = {
+                  - columns = "2"
+                  - widgets = [
+                      - {
+                          - title   = "CPU узлов, доля выделяемого"
+                          - xyChart = {
+                              - dataSets = [
+                                  - {
+                                      - plotType        = "LINE"
+                                      - targetAxis      = "Y1"
+                                      - timeSeriesQuery = {
+                                          - timeSeriesFilter = {
+                                              - aggregation = {
+                                                  - alignmentPeriod  = "60s"
+                                                  - perSeriesAligner = "ALIGN_MEAN"
+                                                }
+                                              - filter      = "resource.type=\"k8s_node\" AND resource.label.\"cluster_name\"=\"credit-scoring-staging\" AND metric.type=\"kubernetes.io/node/cpu/allocatable_utilization\""
+                                            }
+                                        }
+                                    },
+                                ]
+                            }
+                        },
+                      - {
+                          - title   = "Память контейнеров credit-scoring*"
+                          - xyChart = {
+                              - dataSets = [
+                                  - {
+                                      - plotType        = "LINE"
+                                      - targetAxis      = "Y1"
+                                      - timeSeriesQuery = {
+                                          - timeSeriesFilter = {
+                                              - aggregation = {
+                                                  - alignmentPeriod    = "60s"
+                                                  - crossSeriesReducer = "REDUCE_SUM"
+                                                  - groupByFields      = [
+                                                      - "resource.label.\"container_name\"",
+                                                    ]
+                                                  - perSeriesAligner   = "ALIGN_MEAN"
+                                                }
+                                              - filter      = "resource.type=\"k8s_container\" AND resource.label.\"cluster_name\"=\"credit-scoring-staging\" AND resource.label.\"namespace_name\"=starts_with(\"credit-scoring\") AND metric.type=\"kubernetes.io/container/memory/used_bytes\""
+                                            }
+                                        }
+                                    },
+                                ]
+                            }
+                        },
+                      - {
+                          - title   = "Перезапуски контейнеров"
+                          - xyChart = {
+                              - dataSets = [
+                                  - {
+                                      - plotType        = "STACKED_BAR"
+                                      - targetAxis      = "Y1"
+                                      - timeSeriesQuery = {
+                                          - timeSeriesFilter = {
+                                              - aggregation = {
+                                                  - alignmentPeriod    = "300s"
+                                                  - crossSeriesReducer = "REDUCE_SUM"
+                                                  - groupByFields      = [
+                                                      - "resource.label.\"container_name\"",
+                                                    ]
+                                                  - perSeriesAligner   = "ALIGN_DELTA"
+                                                }
+                                              - filter      = "resource.type=\"k8s_container\" AND resource.label.\"cluster_name\"=\"credit-scoring-staging\" AND resource.label.\"namespace_name\"=starts_with(\"credit-scoring\") AND metric.type=\"kubernetes.io/container/restart_count\""
+                                            }
+                                        }
+                                    },
+                                ]
+                            }
+                        },
+                      - {
+                          - title   = "Ошибки в логах backend"
+                          - xyChart = {
+                              - dataSets = [
+                                  - {
+                                      - plotType        = "STACKED_BAR"
+                                      - targetAxis      = "Y1"
+                                      - timeSeriesQuery = {
+                                          - timeSeriesFilter = {
+                                              - aggregation = {
+                                                  - alignmentPeriod    = "300s"
+                                                  - crossSeriesReducer = "REDUCE_SUM"
+                                                  - perSeriesAligner   = "ALIGN_DELTA"
+                                                }
+                                              - filter      = "resource.type=\"k8s_container\" AND metric.type=\"logging.googleapis.com/user/credit_scoring_staging_backend_errors\""
+                                            }
+                                        }
+                                    },
+                                ]
+                            }
+                        },
+                    ]
+                }
+              - name        = "projects/<project_number>/dashboards/1d8979c5-3298-4714-bb39-3f56dda951bd"
+            }
+        ) -> null
+      - deletion_policy = "DELETE" -> null
+      - id              = "projects/<project_number>/dashboards/1d8979c5-3298-4714-bb39-3f56dda951bd" -> null
+      - project         = "<project_id>" -> null
+    }
+
+  # module.network.google_compute_firewall.allow_control_plane_webhooks will be destroyed
+  - resource "google_compute_firewall" "allow_control_plane_webhooks" {
+      - creation_timestamp      = "2026-12-06T05:55:12.580-08:00" -> null
+      - deletion_policy         = "DELETE" -> null
+      - destination_ranges      = [] -> null
+      - direction               = "INGRESS" -> null
+      - disabled                = false -> null
+      - firewall_id             = 80958800843560879 -> null
+      - id                      = "projects/<project_id>/global/firewalls/credit-scoring-staging-allow-webhooks" -> null
+      - name                    = "credit-scoring-staging-allow-webhooks" -> null
+      - network                 = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - priority                = 1000 -> null
+      - project                 = "<project_id>" -> null
+      - self_link               = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/firewalls/credit-scoring-staging-allow-webhooks" -> null
+      - source_ranges           = [
+          - "172.16.0.0/28",
+        ] -> null
+      - source_service_accounts = [] -> null
+      - source_tags             = [] -> null
+      - target_service_accounts = [] -> null
+      - target_tags             = [
+          - "credit-scoring-staging-node",
+        ] -> null
+        # (1 unchanged attribute hidden)
+
+      - allow {
+          - ports    = [
+              - "8443",
+              - "9443",
+              - "10250",
+            ] -> null
+          - protocol = "tcp" -> null
+        }
+    }
+
+  # module.network.google_compute_firewall.allow_health_checks will be destroyed
+  - resource "google_compute_firewall" "allow_health_checks" {
+      - creation_timestamp      = "2026-12-06T05:55:12.472-08:00" -> null
+      - deletion_policy         = "DELETE" -> null
+      - destination_ranges      = [] -> null
+      - direction               = "INGRESS" -> null
+      - disabled                = false -> null
+      - firewall_id             = 1905632779890644911 -> null
+      - id                      = "projects/<project_id>/global/firewalls/credit-scoring-staging-allow-health-checks" -> null
+      - name                    = "credit-scoring-staging-allow-health-checks" -> null
+      - network                 = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - priority                = 1000 -> null
+      - project                 = "<project_id>" -> null
+      - self_link               = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/firewalls/credit-scoring-staging-allow-health-checks" -> null
+      - source_ranges           = [
+          - "130.211.0.0/22",
+          - "35.191.0.0/16",
+        ] -> null
+      - source_service_accounts = [] -> null
+      - source_tags             = [] -> null
+      - target_service_accounts = [] -> null
+      - target_tags             = [
+          - "credit-scoring-staging-node",
+        ] -> null
+        # (1 unchanged attribute hidden)
+
+      - allow {
+          - ports    = [] -> null
+          - protocol = "tcp" -> null
+        }
+    }
+
+  # module.network.google_compute_firewall.allow_internal will be destroyed
+  - resource "google_compute_firewall" "allow_internal" {
+      - creation_timestamp      = "2026-12-06T05:55:12.383-08:00" -> null
+      - deletion_policy         = "DELETE" -> null
+      - destination_ranges      = [] -> null
+      - direction               = "INGRESS" -> null
+      - disabled                = false -> null
+      - firewall_id             = 8256576421992388527 -> null
+      - id                      = "projects/<project_id>/global/firewalls/credit-scoring-staging-allow-internal" -> null
+      - name                    = "credit-scoring-staging-allow-internal" -> null
+      - network                 = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - priority                = 1000 -> null
+      - project                 = "<project_id>" -> null
+      - self_link               = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/firewalls/credit-scoring-staging-allow-internal" -> null
+      - source_ranges           = [
+          - "10.10.0.0/20",
+          - "10.20.0.0/16",
+        ] -> null
+      - source_service_accounts = [] -> null
+      - source_tags             = [] -> null
+      - target_service_accounts = [] -> null
+      - target_tags             = [
+          - "credit-scoring-staging-node",
+        ] -> null
+        # (1 unchanged attribute hidden)
+
+      - allow {
+          - ports    = [] -> null
+          - protocol = "icmp" -> null
+        }
+      - allow {
+          - ports    = [] -> null
+          - protocol = "tcp" -> null
+        }
+      - allow {
+          - ports    = [] -> null
+          - protocol = "udp" -> null
+        }
+    }
+
+  # module.network.google_compute_firewall.deny_all_ingress will be destroyed
+  - resource "google_compute_firewall" "deny_all_ingress" {
+      - creation_timestamp      = "2026-12-06T05:55:12.483-08:00" -> null
+      - deletion_policy         = "DELETE" -> null
+      - destination_ranges      = [] -> null
+      - direction               = "INGRESS" -> null
+      - disabled                = false -> null
+      - firewall_id             = 526682436578891695 -> null
+      - id                      = "projects/<project_id>/global/firewalls/credit-scoring-staging-deny-all-ingress" -> null
+      - name                    = "credit-scoring-staging-deny-all-ingress" -> null
+      - network                 = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - priority                = 65000 -> null
+      - project                 = "<project_id>" -> null
+      - self_link               = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/firewalls/credit-scoring-staging-deny-all-ingress" -> null
+      - source_ranges           = [
+          - "0.0.0.0/0",
+        ] -> null
+      - source_service_accounts = [] -> null
+      - source_tags             = [] -> null
+      - target_service_accounts = [] -> null
+      - target_tags             = [] -> null
+        # (1 unchanged attribute hidden)
+
+      - deny {
+          - ports    = [] -> null
+          - protocol = "all" -> null
+        }
+
+      - log_config {
+          - metadata = "EXCLUDE_ALL_METADATA" -> null
+        }
+    }
+
+  # module.network.google_compute_network.vpc will be destroyed
+  - resource "google_compute_network" "vpc" {
+      - auto_create_subnetworks                   = false -> null
+      - bgp_always_compare_med                    = false -> null
+      - bgp_best_path_selection_mode              = "LEGACY" -> null
+      - delete_bgp_always_compare_med             = false -> null
+      - delete_default_routes_on_create           = false -> null
+      - deletion_policy                           = "DELETE" -> null
+      - enable_ula_internal_ipv6                  = false -> null
+      - id                                        = "projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - mtu                                       = 0 -> null
+      - name                                      = "credit-scoring-staging" -> null
+      - network_firewall_policy_enforcement_order = "AFTER_CLASSIC_FIREWALL" -> null
+      - network_id                                = "6684914813119289307" -> null
+      - numeric_id                                = "6684914813119289307" -> null
+      - project                                   = "<project_id>" -> null
+      - routing_mode                              = "REGIONAL" -> null
+      - self_link                                 = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+        # (5 unchanged attributes hidden)
+    }
+
+  # module.network.google_compute_router.router will be destroyed
+  - resource "google_compute_router" "router" {
+      - creation_timestamp            = "2026-12-06T05:55:13.769-08:00" -> null
+      - deletion_policy               = "DELETE" -> null
+      - encrypted_interconnect_router = false -> null
+      - id                            = "projects/<project_id>/regions/europe-west1/routers/credit-scoring-staging" -> null
+      - name                          = "credit-scoring-staging" -> null
+      - network                       = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - project                       = "<project_id>" -> null
+      - region                        = "europe-west1" -> null
+      - router_id                     = 3889872031004022703 -> null
+      - self_link                     = "https://www.googleapis.com/compute/v1/projects/<project_id>/regions/europe-west1/routers/credit-scoring-staging" -> null
+        # (2 unchanged attributes hidden)
+    }
+
+  # module.network.google_compute_router_nat.nat will be destroyed
+  - resource "google_compute_router_nat" "nat" {
+      - deletion_policy                      = "DELETE" -> null
+      - drain_nat_ips                        = [] -> null
+      - enable_dynamic_port_allocation       = false -> null
+      - enable_endpoint_independent_mapping  = false -> null
+      - endpoint_types                       = [
+          - "ENDPOINT_TYPE_VM",
+        ] -> null
+      - icmp_idle_timeout_sec                = 30 -> null
+      - id                                   = "<project_id>/europe-west1/credit-scoring-staging/credit-scoring-staging" -> null
+      - max_ports_per_vm                     = 0 -> null
+      - min_ports_per_vm                     = 0 -> null
+      - name                                 = "credit-scoring-staging" -> null
+      - nat_ip_allocate_option               = "AUTO_ONLY" -> null
+      - nat_ips                              = [] -> null
+      - project                              = "<project_id>" -> null
+      - region                               = "europe-west1" -> null
+      - router                               = "credit-scoring-staging" -> null
+      - source_subnetwork_ip_ranges_to_nat   = "LIST_OF_SUBNETWORKS" -> null
+      - tcp_established_idle_timeout_sec     = 1200 -> null
+      - tcp_time_wait_timeout_sec            = 120 -> null
+      - tcp_transitory_idle_timeout_sec      = 30 -> null
+      - type                                 = "PUBLIC" -> null
+      - udp_idle_timeout_sec                 = 30 -> null
+        # (1 unchanged attribute hidden)
+
+      - log_config {
+          - enable = true -> null
+          - filter = "ERRORS_ONLY" -> null
+        }
+
+      - subnetwork {
+          - name                     = "https://www.googleapis.com/compute/v1/projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes" -> null
+          - secondary_ip_range_names = [] -> null
+          - source_ip_ranges_to_nat  = [
+              - "ALL_IP_RANGES",
+            ] -> null
+        }
+    }
+
+  # module.network.google_compute_subnetwork.nodes will be destroyed
+  - resource "google_compute_subnetwork" "nodes" {
+      - allow_subnet_cidr_routes_overlap = false -> null
+      - creation_timestamp               = "2026-12-06T05:55:12.893-08:00" -> null
+      - deletion_policy                  = "DELETE" -> null
+      - gateway_address                  = "10.10.0.1" -> null
+      - id                               = "projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes" -> null
+      - ip_cidr_range                    = "10.10.0.0/20" -> null
+      - name                             = "credit-scoring-staging-nodes" -> null
+      - network                          = "https://www.googleapis.com/compute/v1/projects/<project_id>/global/networks/credit-scoring-staging" -> null
+      - private_ip_google_access         = true -> null
+      - private_ipv6_google_access       = "DISABLE_GOOGLE_ACCESS" -> null
+      - project                          = "<project_id>" -> null
+      - purpose                          = "PRIVATE" -> null
+      - region                           = "europe-west1" -> null
+      - self_link                        = "https://www.googleapis.com/compute/v1/projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes" -> null
+      - stack_type                       = "IPV4_ONLY" -> null
+      - subnetwork_id                    = 6775563185982855087 -> null
+        # (11 unchanged attributes hidden)
+
+      - log_config {
+          - aggregation_interval = "INTERVAL_5_MIN" -> null
+          - filter_expr          = "true" -> null
+          - flow_sampling        = 0.5 -> null
+          - metadata             = "INCLUDE_ALL_METADATA" -> null
+          - metadata_fields      = [] -> null
+        }
+
+      - secondary_ip_range {
+          - ip_cidr_range           = "10.20.0.0/16" -> null
+          - range_name              = "pods" -> null
+            # (1 unchanged attribute hidden)
+        }
+      - secondary_ip_range {
+          - ip_cidr_range           = "10.30.0.0/20" -> null
+          - range_name              = "services" -> null
+            # (1 unchanged attribute hidden)
+        }
+    }
+
+  # module.storage.google_service_account.workload will be destroyed
+  - resource "google_service_account" "workload" {
+      - account_id      = "credit-scoring-staging" -> null
+      - deletion_policy = "DELETE" -> null
+      - disabled        = false -> null
+      - display_name    = "Задачи credit-scoring в кластере staging" -> null
+      - email           = "credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - id              = "projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member          = "serviceAccount:credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - name            = "projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - project         = "<project_id>" -> null
+      - unique_id       = "106656908456836824158" -> null
+        # (1 unchanged attribute hidden)
+    }
+
+  # module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"] will be destroyed
+  - resource "google_service_account_iam_member" "workload_identity" {
+      - etag               = "BwZh98pRpic=" -> null
+      - id                 = "projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:<project_id>.svc.id.goog[credit-scoring-staging/trainer]" -> null
+      - member             = "serviceAccount:<project_id>.svc.id.goog[credit-scoring-staging/trainer]" -> null
+      - role               = "roles/iam.workloadIdentityUser" -> null
+      - service_account_id = "projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+    }
+
+  # module.storage.google_storage_bucket.artifacts will be destroyed
+  - resource "google_storage_bucket" "artifacts" {
+      - default_event_based_hold    = false -> null
+      - deletion_policy             = "DELETE" -> null
+      - effective_labels            = {
+          - "application"                = "credit-scoring"
+          - "environment"                = "staging"
+          - "goog-terraform-provisioned" = "true"
+          - "managed_by"                 = "terraform"
+        } -> null
+      - enable_object_retention     = false -> null
+      - force_destroy               = true -> null
+      - id                          = "<project_id>-credit-scoring-staging" -> null
+      - labels                      = {
+          - "application" = "credit-scoring"
+          - "environment" = "staging"
+        } -> null
+      - location                    = "EUROPE-WEST1" -> null
+      - name                        = "<project_id>-credit-scoring-staging" -> null
+      - project                     = "<project_id>" -> null
+      - project_number              = <project_number> -> null
+      - public_access_prevention    = "enforced" -> null
+      - requester_pays              = false -> null
+      - self_link                   = "https://www.googleapis.com/storage/v1/b/<project_id>-credit-scoring-staging" -> null
+      - storage_class               = "STANDARD" -> null
+      - terraform_labels            = {
+          - "application"                = "credit-scoring"
+          - "environment"                = "staging"
+          - "goog-terraform-provisioned" = "true"
+          - "managed_by"                 = "terraform"
+        } -> null
+      - time_created                = "2026-12-06T13:55:01.119Z" -> null
+      - uniform_bucket_level_access = true -> null
+      - updated                     = "2026-12-06T13:55:13.937Z" -> null
+      - url                         = "gs://<project_id>-credit-scoring-staging" -> null
+
+      - hierarchical_namespace {
+          - enabled = false -> null
+        }
+
+      - lifecycle_rule {
+          - action {
+              - type          = "Delete" -> null
+                # (1 unchanged attribute hidden)
+            }
+          - condition {
+              - age                                     = 0 -> null
+              - days_since_custom_time                  = 0 -> null
+              - days_since_noncurrent_time              = 0 -> null
+              - matches_prefix                          = [] -> null
+              - matches_storage_class                   = [] -> null
+              - matches_suffix                          = [] -> null
+              - num_newer_versions                      = 3 -> null
+              - send_age_if_zero                        = false -> null
+              - send_days_since_custom_time_if_zero     = false -> null
+              - send_days_since_noncurrent_time_if_zero = false -> null
+              - send_num_newer_versions_if_zero         = false -> null
+              - size_above_bytes                        = 0 -> null
+              - size_below_bytes                        = 0 -> null
+              - with_state                              = "ARCHIVED" -> null
+                # (3 unchanged attributes hidden)
+            }
+        }
+      - lifecycle_rule {
+          - action {
+              - type          = "Delete" -> null
+                # (1 unchanged attribute hidden)
+            }
+          - condition {
+              - age                                     = 0 -> null
+              - days_since_custom_time                  = 0 -> null
+              - days_since_noncurrent_time              = 30 -> null
+              - matches_prefix                          = [] -> null
+              - matches_storage_class                   = [] -> null
+              - matches_suffix                          = [] -> null
+              - num_newer_versions                      = 0 -> null
+              - send_age_if_zero                        = false -> null
+              - send_days_since_custom_time_if_zero     = false -> null
+              - send_days_since_noncurrent_time_if_zero = false -> null
+              - send_num_newer_versions_if_zero         = false -> null
+              - size_above_bytes                        = 0 -> null
+              - size_below_bytes                        = 0 -> null
+              - with_state                              = "ANY" -> null
+                # (3 unchanged attributes hidden)
+            }
+        }
+
+      - soft_delete_policy {
+          - effective_time             = "2026-12-06T13:55:01.119Z" -> null
+          - retention_duration_seconds = 604800 -> null
+        }
+
+      - versioning {
+          - enabled = true -> null
+        }
+    }
+
+  # module.storage.google_storage_bucket_iam_member.workload_reader will be destroyed
+  - resource "google_storage_bucket_iam_member" "workload_reader" {
+      - bucket = "b/<project_id>-credit-scoring-staging" -> null
+      - etag   = "CAI=" -> null
+      - id     = "b/<project_id>-credit-scoring-staging/roles/storage.objectViewer/serviceAccount:credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - member = "serviceAccount:credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+      - role   = "roles/storage.objectViewer" -> null
+    }
+
+Plan: 0 to add, 0 to change, 25 to destroy.
+
+Changes to Outputs:
+  - alert_policies           = [
+      - "projects/<project_id>/alertPolicies/9295547580459190864",
+      - "projects/<project_id>/alertPolicies/3339274724608072440",
+      - "projects/<project_id>/alertPolicies/11153966665147759921",
+    ] -> null
+  - artifacts_bucket         = "gs://<project_id>-credit-scoring-staging" -> null
+  - cluster_location         = "europe-west1-b" -> null
+  - cluster_name             = "credit-scoring-staging" -> null
+  - get_credentials          = "gcloud container clusters get-credentials credit-scoring-staging --location europe-west1-b --project <project_id>" -> null
+  - workload_service_account = "credit-scoring-staging@<project_id>.iam.gserviceaccount.com" -> null
+module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"]: Destroying... [id=projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com/roles/iam.workloadIdentityUser/serviceAccount:<project_id>.svc.id.goog[credit-scoring-staging/trainer]]
+module.network.google_compute_firewall.allow_health_checks: Destroying... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-allow-health-checks]
+module.network.google_compute_router_nat.nat: Destroying... [id=<project_id>/europe-west1/credit-scoring-staging/credit-scoring-staging]
+module.network.google_compute_firewall.allow_internal: Destroying... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-allow-internal]
+module.monitoring.google_monitoring_dashboard.cluster: Destroying... [id=projects/<project_number>/dashboards/1d8979c5-3298-4714-bb39-3f56dda951bd]
+module.storage.google_storage_bucket_iam_member.workload_reader: Destroying... [id=b/<project_id>-credit-scoring-staging/roles/storage.objectViewer/serviceAccount:credit-scoring-staging@<project_id>.iam.gserviceaccount.com]
+module.network.google_compute_firewall.deny_all_ingress: Destroying... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-deny-all-ingress]
+module.monitoring.google_monitoring_alert_policy.backend_errors: Destroying... [id=projects/<project_id>/alertPolicies/11153966665147759921]
+module.monitoring.google_monitoring_alert_policy.container_restarts: Destroying... [id=projects/<project_id>/alertPolicies/3339274724608072440]
+module.kubernetes.google_container_node_pool.cpu: Destroying... [id=projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging/nodePools/cpu]
+module.monitoring.google_monitoring_dashboard.cluster: Destruction complete after 1s
+module.monitoring.google_monitoring_alert_policy.node_cpu: Destroying... [id=projects/<project_id>/alertPolicies/9295547580459190864]
+module.monitoring.google_monitoring_alert_policy.container_restarts: Destruction complete after 1s
+module.network.google_compute_firewall.allow_control_plane_webhooks: Destroying... [id=projects/<project_id>/global/firewalls/credit-scoring-staging-allow-webhooks]
+module.monitoring.google_monitoring_alert_policy.backend_errors: Destruction complete after 3s
+module.monitoring.google_logging_metric.backend_errors: Destroying... [id=credit_scoring_staging_backend_errors]
+module.storage.google_storage_bucket_iam_member.workload_reader: Destruction complete after 4s
+module.storage.google_storage_bucket.artifacts: Destroying... [id=<project_id>-credit-scoring-staging]
+module.monitoring.google_monitoring_alert_policy.node_cpu: Destruction complete after 4s
+module.storage.google_storage_bucket.artifacts: Destruction complete after 1s
+module.monitoring.google_logging_metric.backend_errors: Destruction complete after 3s
+module.storage.google_service_account_iam_member.workload_identity["credit-scoring-staging/trainer"]: Destruction complete after 6s
+module.storage.google_service_account.workload: Destroying... [id=projects/<project_id>/serviceAccounts/credit-scoring-staging@<project_id>.iam.gserviceaccount.com]
+module.storage.google_service_account.workload: Destruction complete after 0s
+module.network.google_compute_firewall.allow_health_checks: Still destroying... [id=projects/<project_id>/global...it-scoring-staging-allow-health-checks, 00m10s elapsed]
+module.network.google_compute_firewall.allow_internal: Still destroying... [id=projects/<project_id>/global.../credit-scoring-staging-allow-internal, 00m10s elapsed]
+module.network.google_compute_router_nat.nat: Still destroying... [id=<project_id>/europe-west1/cr...scoring-staging/credit-scoring-staging, 00m10s elapsed]
+module.network.google_compute_firewall.deny_all_ingress: Still destroying... [id=projects/<project_id>/global...redit-scoring-staging-deny-all-ingress, 00m10s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 00m10s elapsed]
+module.network.google_compute_router_nat.nat: Destruction complete after 11s
+module.network.google_compute_router.router: Destroying... [id=projects/<project_id>/regions/europe-west1/routers/credit-scoring-staging]
+module.network.google_compute_firewall.deny_all_ingress: Destruction complete after 11s
+module.network.google_compute_firewall.allow_control_plane_webhooks: Still destroying... [id=projects/<project_id>/global.../credit-scoring-staging-allow-webhooks, 00m10s elapsed]
+module.network.google_compute_firewall.allow_health_checks: Destruction complete after 11s
+module.network.google_compute_firewall.allow_internal: Destruction complete after 11s
+module.network.google_compute_firewall.allow_control_plane_webhooks: Destruction complete after 11s
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 00m20s elapsed]
+module.network.google_compute_router.router: Still destroying... [id=projects/<project_id>/region...e-west1/routers/credit-scoring-staging, 00m10s elapsed]
+module.network.google_compute_router.router: Destruction complete after 10s
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 00m30s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 00m40s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 00m50s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 01m00s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 01m10s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 01m20s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 01m30s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 01m40s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 01m50s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 02m00s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 02m10s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 02m20s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 02m30s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 02m40s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 02m50s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 03m00s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 03m10s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Still destroying... [id=projects/<project_id>/locati...s/credit-scoring-staging/nodePools/cpu, 03m20s elapsed]
+module.kubernetes.google_container_node_pool.cpu: Destruction complete after 3m22s
+module.kubernetes.google_container_cluster.cluster: Destroying... [id=projects/<project_id>/locations/europe-west1-b/clusters/credit-scoring-staging]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 00m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 00m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 00m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 00m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 00m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 01m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 01m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 01m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 01m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 01m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 01m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 02m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 02m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 02m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 02m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 02m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 02m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 03m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 03m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 03m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 03m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 03m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 03m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 04m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 04m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 04m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 04m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 04m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 04m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 05m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 05m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 05m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 05m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 05m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 05m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 06m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 06m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 06m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 06m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 06m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 06m50s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 07m00s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 07m10s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 07m20s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 07m30s elapsed]
+module.kubernetes.google_container_cluster.cluster: Still destroying... [id=projects/<project_id>/locati...est1-b/clusters/credit-scoring-staging, 07m40s elapsed]
+module.kubernetes.google_container_cluster.cluster: Destruction complete after 7m44s
+module.kubernetes.google_project_iam_member.nodes["roles/monitoring.metricWriter"]: Destroying... [id=<project_id>/roles/monitoring.metricWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/logging.logWriter"]: Destroying... [id=<project_id>/roles/logging.logWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/autoscaling.metricsWriter"]: Destroying... [id=<project_id>/roles/autoscaling.metricsWriter/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/monitoring.viewer"]: Destroying... [id=<project_id>/roles/monitoring.viewer/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.kubernetes.google_project_iam_member.nodes["roles/stackdriver.resourceMetadata.writer"]: Destroying... [id=<project_id>/roles/stackdriver.resourceMetadata.writer/serviceAccount:gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.network.google_compute_subnetwork.nodes: Destroying... [id=projects/<project_id>/regions/europe-west1/subnetworks/credit-scoring-staging-nodes]
+module.kubernetes.google_project_iam_member.nodes["roles/autoscaling.metricsWriter"]: Destruction complete after 9s
+module.kubernetes.google_project_iam_member.nodes["roles/monitoring.metricWriter"]: Destruction complete after 9s
+module.kubernetes.google_project_iam_member.nodes["roles/logging.logWriter"]: Destruction complete after 9s
+module.kubernetes.google_project_iam_member.nodes["roles/monitoring.viewer"]: Destruction complete after 9s
+module.kubernetes.google_project_iam_member.nodes["roles/stackdriver.resourceMetadata.writer"]: Destruction complete after 9s
+module.kubernetes.google_service_account.nodes: Destroying... [id=projects/<project_id>/serviceAccounts/gke-nodes-staging@<project_id>.iam.gserviceaccount.com]
+module.network.google_compute_subnetwork.nodes: Still destroying... [id=projects/<project_id>/region...bnetworks/credit-scoring-staging-nodes, 00m10s elapsed]
+module.kubernetes.google_service_account.nodes: Destruction complete after 1s
+module.network.google_compute_subnetwork.nodes: Still destroying... [id=projects/<project_id>/region...bnetworks/credit-scoring-staging-nodes, 00m20s elapsed]
+module.network.google_compute_subnetwork.nodes: Still destroying... [id=projects/<project_id>/region...bnetworks/credit-scoring-staging-nodes, 00m30s elapsed]
+module.network.google_compute_subnetwork.nodes: Destruction complete after 31s
+module.network.google_compute_network.vpc: Destroying... [id=projects/<project_id>/global/networks/credit-scoring-staging]
+module.network.google_compute_network.vpc: Still destroying... [id=projects/<project_id>/global/networks/credit-scoring-staging, 00m10s elapsed]
+module.network.google_compute_network.vpc: Still destroying... [id=projects/<project_id>/global/networks/credit-scoring-staging, 00m20s elapsed]
+module.network.google_compute_network.vpc: Still destroying... [id=projects/<project_id>/global/networks/credit-scoring-staging, 00m30s elapsed]
+module.network.google_compute_network.vpc: Destruction complete after 32s
+
+Warning: Argument is deprecated
+
+  with module.kubernetes.google_container_cluster.cluster,
+  on ..\..\modules\kubernetes\main.tf line 39, in resource "google_container_cluster" "cluster":
+  39:   remove_default_node_pool = true
+
+On newer cluster versions (1.36.4-gke.1469000+) omit initial_node_count and
+node_config (or set initial_node_count = 0) instead.
+
+Destroy complete! Resources: 25 destroyed.

@@ -22,6 +22,10 @@ $VarsFile = Join-Path $Dir "terraform.tfvars"
 if (-not (Test-Path $VarsFile)) { throw "Нет $VarsFile`: скопируйте terraform.tfvars.example и заполните" }
 $ProjectId = (Select-String -Path $VarsFile -Pattern '^project_id\s*=\s*"(.*)"').Matches[0].Groups[1].Value
 $Networks = @(Select-String -Path $VarsFile -Pattern 'cidr_block\s*=\s*"(.*)"' | ForEach-Object { $_.Matches[0].Groups[1].Value })
+$Previous = $ErrorActionPreference
+$ErrorActionPreference = "Continue"
+$ProjectNumber = "$(gcloud projects describe $ProjectId --format="value(projectNumber)" 2>$null)".Trim()
+$ErrorActionPreference = $Previous
 $LogDir = Join-Path $Root "reports\terraform"
 $Log = Join-Path $LogDir "$Target-$Action.log"
 $Plan = "$Target.tfplan"
@@ -43,6 +47,7 @@ function Invoke-Terraform {
         & terraform @Arguments 2>&1 | ForEach-Object {
             $Text = if ($_ -is [System.Management.Automation.ErrorRecord]) { "$($_.Exception.Message)" } else { "$_" }
             $Line = ($Text.Replace($ProjectId, "<project_id>")) -replace "projects/\d{6,}/", "projects/<project_number>/"
+            if ($ProjectNumber) { $Line = $Line.Replace($ProjectNumber, "<project_number>") }
             foreach ($Network in $Networks) { $Line = $Line.Replace($Network, "<authorized_network>") }
             $Line
         }

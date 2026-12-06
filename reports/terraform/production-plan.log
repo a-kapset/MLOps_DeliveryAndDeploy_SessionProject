@@ -1,4 +1,4 @@
-# terraform plan, цель production, 2026-12-06T14:22:10Z, Terraform v1.17.2
+# terraform plan, цель production, 2026-12-06T16:08:49Z, Terraform v1.17.2
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -1144,7 +1144,8 @@ node_config (or set initial_node_count = 0) instead.
 
 ─────────────────────────────────────────────────────────────────────────────
 
-Saved the plan to: production.tfplan
+Saved the plan to:
+C:/Users/user/Desktop/Projects/MLOps/DevAndTestAutomationProject/MLOps_DeliveryAndDeploy_SessionProject/infrastructure/environments/production/production.tfplan
 
 To perform exactly these actions, run the following command to apply:
-    terraform apply "production.tfplan"
+    terraform apply "C:/Users/user/Desktop/Projects/MLOps/DevAndTestAutomationProject/MLOps_DeliveryAndDeploy_SessionProject/infrastructure/environments/production/production.tfplan"

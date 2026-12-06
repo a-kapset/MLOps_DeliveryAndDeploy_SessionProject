@@ -25,6 +25,10 @@ if [[ ! -f "$DIR/terraform.tfvars" ]]; then
 fi
 PROJECT_ID="$(sed -n 's/^project_id *= *"\(.*\)"/\1/p' "$DIR/terraform.tfvars")"
 MASK=(-e "s/$PROJECT_ID/<project_id>/g" -e "s#projects/[0-9]\{6,\}/#projects/<project_number>/#g")
+PROJECT_NUMBER="$(gcloud projects describe "$PROJECT_ID" --format="value(projectNumber)" 2>/dev/null || true)"
+if [[ -n "$PROJECT_NUMBER" ]]; then
+  MASK+=(-e "s/$PROJECT_NUMBER/<project_number>/g")
+fi
 for CIDR in $(sed -n 's/.*cidr_block *= *"\(.*\)".*/\1/p' "$DIR/terraform.tfvars"); do
   MASK+=(-e "s#$CIDR#<authorized_network>#g")
 done
