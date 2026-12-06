@@ -1,6 +1,8 @@
 # Кредитный скоринг: вероятность дефолта (UCI Credit Card Default)
 
-Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них добавлены нейросетевая модель в формате ONNX, замеры производительности, сервис с метриками и кешем, веб-форма и многостадийные Docker-образы. Развёртывание в Kubernetes, мониторинг сервиса, контроль дрейфа, переобучение в Airflow и CI/CD уже работают. Облачная инфраструктура в Google Cloud описана в Terraform. Окружение staging развёрнуто в GKE, проверено canary-выкладкой из CI/CD и удалено; логи plan, apply и destroy лежат в репозитории. README описывает только то, что уже работает.
+Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них построены нейросетевая модель в формате ONNX с замерами производительности, сервис с метриками и кешем, веб-форма, Docker-образы, развёртывание в Kubernetes с canary-выкладкой, мониторинг сервиса и дрейфа, переобучение в Airflow и CI/CD. Облачная инфраструктура в Google Cloud описана в Terraform. Окружение staging развёрнуто в GKE, проверено canary-выкладкой из CI/CD и удалено; логи plan, apply и destroy лежат в репозитории.
+
+Устройство системы со схемами описано в [docs/architecture.md](docs/architecture.md), снимки работающих компонентов собраны в [docs/screenshots.md](docs/screenshots.md).
 
 [![CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml/badge.svg)](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml)
 
@@ -30,7 +32,7 @@
 - пайплайн переобучения в Airflow: запуск по расписанию, по новым размеченным данным и по дрейфу, автоматическая проверка новой версии перед переводом в `champion`;
 - замеры скорости инференса (расчёта прогноза) на CPU и GPU, то есть на процессоре и видеокарте, и нагрузочный тест сервиса с рекомендациями по ресурсам.
 
-Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 106 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX, сервис с кешем, метриками, теневой моделью и A/B-тестом, генерацию батчей, решения по дрейфу, оценку A/B-теста, реестр моделей, подготовку данных для переобучения, проверки новой версии, решения пайплайна и проверки развёртывания. CI/CD (непрерывная интеграция и доставка) в GitHub Actions проверяет код, данные, безопасность и манифесты, собирает образы, разворачивает staging и проверяет сервис под трафиком; production выкладывается canary-релизом после ручного одобрения.
+Данные и модели версионируются DVC в хранилище на DagsHub. Тесты (pytest, 107 проверок) покрывают очистку, разбиение, правила валидации, признаки, Pipeline, метрики, обучение сети, экспорт в ONNX, сервис с кешем, метриками, теневой моделью и A/B-тестом, генерацию батчей, решения по дрейфу, оценку A/B-теста, реестр моделей, подготовку данных для переобучения, проверки новой версии, решения пайплайна и проверки развёртывания. CI/CD (непрерывная интеграция и доставка) в GitHub Actions проверяет код, данные, безопасность и манифесты, собирает образы, разворачивает staging и проверяет сервис под трафиком; production выкладывается canary-релизом после ручного одобрения.
 
 Качество на тестовой выборке: случайный лес даёт ROC-AUC 0,777, нейросеть 0,771. Сервис отдаёт прогноз нейросети в формате ONNX, случайный лес подключается как теневая модель. Подробности приведены в разделах «Эксперименты MLflow», «Нейросетевая модель, ONNX и квантование» и «Производительность».
 
@@ -38,6 +40,8 @@
 
 **Без запуска.** Результаты лежат в репозитории и на DagsHub:
 
+- [docs/architecture.md](docs/architecture.md): компоненты, путь модели до production, доставка, окружения, отказоустойчивость;
+- [docs/screenshots.md](docs/screenshots.md): Terraform и GKE, Kubernetes, CI/CD и canary, Grafana, Prometheus, Alertmanager, Evidently, MLflow, Airflow;
 - [reports/eda.md](reports/eda.md): разведочный анализ с графиками и решениями для модели;
 - [reports/validation.json](reports/validation.json): результат каждого правила валидации;
 - [reports/metrics.json](reports/metrics.json) и [reports/roc_curve.png](reports/roc_curve.png): параметры, метрики и ROC-кривая базовой модели;
@@ -62,7 +66,7 @@ poetry run dvc remote modify --local origin user <логин DagsHub>
 poetry run dvc remote modify --local origin password <токен DagsHub>
 poetry run dvc pull                  # 16 files fetched: исходный CSV, train.csv, test.csv, модели, предобработка, батчи и отчёты о дрейфе
 poetry run dvc status                # Data and pipelines are up to date.
-poetry run pytest                    # 106 passed
+poetry run pytest                    # 107 passed
 docker compose up --build -d         # сервис, веб-форма и Redis
 curl.exe -X POST http://127.0.0.1:8000/predict -H "Content-Type: application/json" --data-binary "@examples/client.json"
                                      # {"prediction":0,"probability":0.1254735291004181}
@@ -176,9 +180,11 @@ Runs этого запуска сохраняются в локальном MLfl
 ├── deploy/gke/                     # подготовка кластера GKE: Traefik, Argo Rollouts, мониторинг
 ├── deploy/monitoring/              # значения Helm, алерты, дашборды, установка мониторинга
 ├── infrastructure/                 # Terraform: bootstrap, модули, окружения staging и production
+├── docs/architecture.md            # архитектура системы со схемами
 ├── docs/benchmark.md               # отчёт о производительности
 ├── docs/runbook.md                 # действия при алертах
 ├── docs/cloud.md                   # облачная инфраструктура
+├── docs/screenshots.md, images/    # снимки работающей системы
 ├── compose.yaml                    # сервис, веб-форма и Redis
 ├── examples/client.json            # пример запроса к /predict
 ├── tests/                          # тесты
@@ -850,7 +856,7 @@ poetry run pre-commit install     # те же проверки перед каж
 | Задание | Что проверяет |
 |---|---|
 | `Lint and type check` | ruff (форматирование и линтинг), mypy в строгом режиме |
-| `Unit tests` | pytest, 106 проверок |
+| `Unit tests` | pytest, 107 проверок |
 | `Data validation` | исходный CSV из DagsHub по правилам Great Expectations |
 | `Security scan` | секреты во всей истории git (gitleaks); ошибки конфигурации Dockerfile и отрендеренных манифестов (Trivy, уровни HIGH и CRITICAL); уязвимые Python-зависимости всех групп, кроме инструментов разработки (pip-audit) |
 | `Manifests and DAG` | все overlay, обёртка kind и мониторинг по схемам Kubernetes 1.34 и CRD Argo Rollouts и Prometheus Operator (kubeconform, 63 объекта); импорт DAG в образе Airflow 3.4 |
