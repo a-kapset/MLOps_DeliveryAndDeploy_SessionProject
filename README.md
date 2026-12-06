@@ -1,6 +1,6 @@
 # Кредитный скоринг: вероятность дефолта (UCI Credit Card Default)
 
-Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них добавлены нейросетевая модель в формате ONNX, замеры производительности, сервис с метриками и кешем, веб-форма и многостадийные Docker-образы. Развёртывание в Kubernetes, мониторинг сервиса, контроль дрейфа, переобучение в Airflow и CI/CD уже работают; облачная инфраструктура добавляется следующим шагом. README описывает только то, что уже работает.
+Сессионный проект по курсу «Автоматизация процессов доставки и развертывания моделей ML». Система оценивает вероятность дефолта клиента по кредитной карте. Данные, валидация, обучение базовой модели и API перенесены из проекта курса «Автоматизация процессов разработки и тестирования моделей ML». Поверх них добавлены нейросетевая модель в формате ONNX, замеры производительности, сервис с метриками и кешем, веб-форма и многостадийные Docker-образы. Развёртывание в Kubernetes, мониторинг сервиса, контроль дрейфа, переобучение в Airflow и CI/CD уже работают. Облачная инфраструктура в Google Cloud описана в Terraform: базовые ресурсы проекта созданы, планы окружений staging и production проходят без ошибок. README описывает только то, что уже работает.
 
 [![CI](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml/badge.svg)](https://github.com/a-kapset/MLOps_DeliveryAndDeploy_SessionProject/actions/workflows/ci.yml)
 
@@ -120,6 +120,7 @@ Runs этого запуска сохраняются в локальном MLfl
 | ruff | линтинг (правила flake8: pycodestyle и pyflakes, а также isort, pyupgrade, bugbear) и форматирование, совместимое с black |
 | mypy | проверка типов в строгом режиме |
 | pre-commit, gitleaks | проверки перед каждым коммитом, поиск секретов |
+| Terraform, Google Cloud | инфраструктура как код: сеть, кластер GKE с пулами CPU и GPU, Cloud Storage, Cloud Monitoring; состояние в Cloud Storage |
 | GitHub Actions | CI/CD: проверки, сборка и публикация образов, выкладка staging и production, откат |
 | Trivy, gitleaks, pip-audit, kubeconform | поиск уязвимостей и ошибок конфигурации, секретов в истории git, уязвимых зависимостей, проверка манифестов по схемам |
 
@@ -141,7 +142,8 @@ Runs этого запуска сохраняются в локальном MLfl
 │   ├── quantization.json           # сравнение модели до и после квантования
 │   ├── benchmark/                  # замеры инференса и нагрузочного теста
 │   ├── drift/                      # сводка проверки дрейфа (в git) и HTML-отчёты Evidently (в DVC)
-│   └── ab_test.json                # результат A/B-теста
+│   ├── ab_test.json                # результат A/B-теста
+│   └── terraform/                  # логи terraform plan и apply
 ├── src/credit_default/
 │   ├── config.py                   # пути проекта и чтение params.yaml
 │   ├── data/                       # стадии validate и prepare
@@ -172,8 +174,10 @@ Runs этого запуска сохраняются в локальном MLfl
 ├── deploy/k8s/components/canary/  # Rollout и AnalysisTemplate для canary-выкладки
 ├── deploy/kind/                    # локальный кластер kind и скрипты развёртывания
 ├── deploy/monitoring/              # значения Helm, алерты, дашборды, установка мониторинга
+├── infrastructure/                 # Terraform: bootstrap, модули, окружения staging и production
 ├── docs/benchmark.md               # отчёт о производительности
 ├── docs/runbook.md                 # действия при алертах
+├── docs/cloud.md                   # облачная инфраструктура
 ├── compose.yaml                    # сервис, веб-форма и Redis
 ├── examples/client.json            # пример запроса к /predict
 ├── tests/                          # тесты
@@ -804,6 +808,23 @@ docker compose -f airflow/compose.yaml down
 Airflow открывается на `http://127.0.0.1:8081`, MLflow на `http://127.0.0.1:5000`. Если запущен стенд kind с мониторингом, метрики дрейфа из Airflow попадают в тот же Pushgateway (`host.docker.internal:9091`), и дашборд дрейфа показывает их. Чтобы работать с реестром на DagsHub, в `airflow/.env` задаются `MLFLOW_TRACKING_URI`, `MLFLOW_TRACKING_USERNAME` и `MLFLOW_TRACKING_PASSWORD`.
 
 Задачи запускает scheduler (LocalExecutor), поэтому сокет Docker смонтирован только в него. Для локального стенда это допустимо; в кластере Kubernetes те же шаги можно запускать KubernetesPodOperator с тем же образом, без доступа к Docker.
+
+## Облачная инфраструктура (Google Cloud)
+
+Облако выбрано Google Cloud. Причины:
+
+- пробный период даёт кредиты на 90 дней, их хватает на кластер staging на время проверки;
+- в GKE (управляемый Kubernetes) есть всё, что нужно манифестам и CI/CD: Dataplane V2 исполняет NetworkPolicy, Workload Identity выдаёт подам права без файлов ключей, пулы узлов масштабируются автоматически, есть пулы с GPU NVIDIA T4;
+- GitHub Actions входит в проект через Workload Identity Federation (обмен OIDC-токена GitHub на временный токен Google), долгоживущих ключей нет;
+- провайдер Terraform `hashicorp/google` покрывает все нужные ресурсы.
+
+Конфигурация лежит в [infrastructure/](infrastructure/) и разбита на модули `network` (VPC, Cloud NAT, правила firewall), `kubernetes` (приватный кластер GKE, пулы `cpu` и `gpu`), `storage` (бакет артефактов) и `monitoring` (алерты и дашборд Cloud Monitoring). Окружения `staging` и `production` подключают модули с разными параметрами и хранят состояние в бакете Cloud Storage. Bootstrap один раз создаёт этот бакет, включает API и настраивает вход из CI.
+
+```powershell
+.\infrastructure\scripts\terraform.ps1 -Target staging -Action plan
+```
+
+Скрипт пишет лог в [reports/terraform/](reports/terraform/) и заменяет в нём идентификатор проекта и разрешённые адреса метками. Bootstrap применён (17 ресурсов). План staging содержит 25 ресурсов, план production 26: то же и пул GPU. Устройство модулей, параметры окружений, меры безопасности и порядок запуска описаны в [docs/cloud.md](docs/cloud.md).
 
 ## Тесты и проверки кода
 
