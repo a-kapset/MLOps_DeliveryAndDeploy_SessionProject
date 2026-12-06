@@ -1,4 +1,4 @@
-# terraform plan, цель production, 2026-12-06T13:28:25Z, Terraform v1.17.2
+# terraform plan, цель production, 2026-12-06T14:13:28Z, Terraform v1.17.2
 
 Terraform used the selected providers to generate the following execution
 plan. Resource actions are indicated with the following symbols:
@@ -677,7 +677,7 @@ Terraform will perform the following actions:
             {
               + displayName = "credit-scoring production"
               + gridLayout  = {
-                  + columns = 2
+                  + columns = "2"
                   + widgets = [
                       + {
                           + title   = "CPU узлов, доля выделяемого"
@@ -685,6 +685,7 @@ Terraform will perform the following actions:
                               + dataSets = [
                                   + {
                                       + plotType        = "LINE"
+                                      + targetAxis      = "Y1"
                                       + timeSeriesQuery = {
                                           + timeSeriesFilter = {
                                               + aggregation = {
@@ -704,6 +705,7 @@ Terraform will perform the following actions:
                               + dataSets = [
                                   + {
                                       + plotType        = "LINE"
+                                      + targetAxis      = "Y1"
                                       + timeSeriesQuery = {
                                           + timeSeriesFilter = {
                                               + aggregation = {
@@ -727,6 +729,7 @@ Terraform will perform the following actions:
                               + dataSets = [
                                   + {
                                       + plotType        = "STACKED_BAR"
+                                      + targetAxis      = "Y1"
                                       + timeSeriesQuery = {
                                           + timeSeriesFilter = {
                                               + aggregation = {
@@ -750,6 +753,7 @@ Terraform will perform the following actions:
                               + dataSets = [
                                   + {
                                       + plotType        = "STACKED_BAR"
+                                      + targetAxis      = "Y1"
                                       + timeSeriesQuery = {
                                           + timeSeriesFilter = {
                                               + aggregation = {

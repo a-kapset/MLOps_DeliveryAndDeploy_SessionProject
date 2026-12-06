@@ -16,7 +16,7 @@ output "endpoint" {
 
 output "workload_pool" {
   description = "Пул Workload Identity кластера."
-  value       = "${var.project_id}.svc.id.goog"
+  value       = google_container_cluster.cluster.workload_identity_config[0].workload_pool
 }
 
 output "node_service_account" {

@@ -177,13 +177,14 @@ resource "google_monitoring_dashboard" "cluster" {
   dashboard_json = jsonencode({
     displayName = "credit-scoring ${var.environment}"
     gridLayout = {
-      columns = 2
+      columns = "2"
       widgets = [
         {
           title = "CPU узлов, доля выделяемого"
           xyChart = {
             dataSets = [{
-              plotType = "LINE"
+              plotType   = "LINE"
+              targetAxis = "Y1"
               timeSeriesQuery = {
                 timeSeriesFilter = {
                   filter      = "resource.type=\"k8s_node\" AND ${local.cluster_filter} AND metric.type=\"kubernetes.io/node/cpu/allocatable_utilization\""
@@ -197,7 +198,8 @@ resource "google_monitoring_dashboard" "cluster" {
           title = "Память контейнеров ${var.namespace_prefix}*"
           xyChart = {
             dataSets = [{
-              plotType = "LINE"
+              plotType   = "LINE"
+              targetAxis = "Y1"
               timeSeriesQuery = {
                 timeSeriesFilter = {
                   filter = "resource.type=\"k8s_container\" AND ${local.namespace_filter} AND metric.type=\"kubernetes.io/container/memory/used_bytes\""
@@ -216,7 +218,8 @@ resource "google_monitoring_dashboard" "cluster" {
           title = "Перезапуски контейнеров"
           xyChart = {
             dataSets = [{
-              plotType = "STACKED_BAR"
+              plotType   = "STACKED_BAR"
+              targetAxis = "Y1"
               timeSeriesQuery = {
                 timeSeriesFilter = {
                   filter = "resource.type=\"k8s_container\" AND ${local.namespace_filter} AND metric.type=\"kubernetes.io/container/restart_count\""
@@ -235,7 +238,8 @@ resource "google_monitoring_dashboard" "cluster" {
           title = "Ошибки в логах backend"
           xyChart = {
             dataSets = [{
-              plotType = "STACKED_BAR"
+              plotType   = "STACKED_BAR"
+              targetAxis = "Y1"
               timeSeriesQuery = {
                 timeSeriesFilter = {
                   filter = "resource.type=\"k8s_container\" AND metric.type=\"logging.googleapis.com/user/${google_logging_metric.backend_errors.name}\""

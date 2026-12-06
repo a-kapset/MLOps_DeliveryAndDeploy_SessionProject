@@ -143,6 +143,10 @@ resource "google_container_cluster" "cluster" {
     }
   }
 
+  lifecycle {
+    ignore_changes = [node_config]
+  }
+
   depends_on = [google_project_iam_member.nodes]
 }
 
