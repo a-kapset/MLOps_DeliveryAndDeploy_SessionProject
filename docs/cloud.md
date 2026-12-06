@@ -92,7 +92,7 @@ Staging дешевле: плата за управление одним зона
 
 ## Запуск
 
-Нужны Terraform 1.9+, Google Cloud SDK и проект с включённым биллингом.
+Нужны Terraform 1.9+, Google Cloud SDK, kubectl, Helm и проект с включённым биллингом.
 
 ```powershell
 gcloud auth login
@@ -103,12 +103,43 @@ Copy-Item infrastructure\environments\staging\terraform.tfvars.example infrastru
 .\infrastructure\scripts\terraform.ps1 -Target bootstrap -Action apply
 .\infrastructure\scripts\terraform.ps1 -Target staging -Action plan
 .\infrastructure\scripts\terraform.ps1 -Target staging -Action apply
+.\deploy\gke\bootstrap.ps1 -AllowedCidr 203.0.113.10/32
+```
+
+В `terraform.tfvars` указываются `project_id` и свой внешний адрес в `authorized_networks`. `apply` применяет только план, сохранённый предыдущим `plan`, поэтому применяется ровно то, что было в логе. В Linux и macOS те же действия выполняют `infrastructure/scripts/terraform.sh <цель> <действие>` и `deploy/gke/bootstrap.sh <CIDR>`.
+
+`deploy/gke/bootstrap.ps1` получает доступ к кластеру и ставит в него:
+
+- Traefik за балансировщиком L4 (сетевым балансировщиком Google), который принимает запросы только из сети `AllowedCidr`;
+- Argo Rollouts;
+- мониторинг тем же скриптом, что и в kind.
+
+Grafana, Prometheus, Alertmanager и панель Argo Rollouts наружу не публикуются. Они открываются через `kubectl -n traefik port-forward service/traefik 8080:80` по тем же адресам, что и в kind: `http://grafana.localhost:8080` и другим.
+
+Bootstrap выводит значения для переменных репозитория GitHub `GCP_WIF_PROVIDER` и `GCP_SERVICE_ACCOUNT`. После `apply` окружения задаются `GKE_CLUSTER` и `GKE_LOCATION`, и с ними workflow `Deploy production` выкладывает сервис в кластер canary-релизом после ручного одобрения.
+
+Перед удалением стенда снимается релиз Traefik и тома с данными (`helm -n traefik uninstall traefik`, `helm -n monitoring uninstall loki`, `kubectl -n monitoring delete pvc --all`). Балансировщик и диски томов создаёт Kubernetes, а не Terraform: если их не удалить, балансировщик не даст удалить сеть, а диски останутся и будут оплачиваться. Затем:
+
+```powershell
 .\infrastructure\scripts\terraform.ps1 -Target staging -Action destroy
 ```
 
-В `terraform.tfvars` указываются `project_id` и свой внешний адрес в `authorized_networks`. `apply` применяет только план, сохранённый предыдущим `plan`, поэтому применяется ровно то, что было в логе. В Linux и macOS те же действия выполняет `infrastructure/scripts/terraform.sh <цель> <действие>`.
+## Проверка в облаке
 
-Bootstrap выводит три значения для переменных репозитория GitHub: `GCP_WIF_PROVIDER`, `GCP_SERVICE_ACCOUNT` и бакет состояния. После `apply` окружения добавляются `GKE_CLUSTER` и `GKE_LOCATION`, и с ними workflow `Deploy production` начинает выкладку в кластер.
+Окружение staging развёрнуто в проекте Google Cloud, проверено и удалено:
+
+1. `apply` создал 25 ресурсов. Кластер создавался 7 минут 22 секунды, пул узлов ещё 1 минуту 13 секунд.
+2. `deploy/gke/bootstrap.ps1` поставил Traefik, Argo Rollouts и мониторинг. Балансировщик открыт только для одного адреса.
+3. Workflow `Deploy production` после ручного одобрения вошёл в кластер через Workload Identity Federation и выложил образы коммита за 2 минуты 22 секунды. `/predict` через балансировщик ответил за 0,1 секунды.
+4. Следующие коммиты выкладывались canary-релизом. После исправлений, описанных ниже, ревизия прошла шаги 25, 50, 75 и 100 % с анализом метрик за 6 минут.
+5. Под нагрузкой из одного клиента Locust за 20 минут прошло 21 221 запрос: медиана 50 мс, p95 79 мс с учётом сети до `europe-west1`.
+6. Autoscaler кластера добавлял узел, когда подам не хватало места, и убирал его после спада нагрузки. Отобранный облаком spot-узел был заменён автоматически, поды переехали на другие узлы.
+7. `destroy` удалил 25 ресурсов. После него в проекте остались только бакет состояния и сервисный аккаунт выкладки из bootstrap.
+
+Проверка нашла два дефекта, которых в kind не было. Оба раза анализ Argo Rollouts прервал canary и вернул трафик стабильной версии:
+
+- **DNS.** В GKE с Dataplane V2 включён NodeLocal DNSCache: DNS-запросы подов принимают поды `node-local-dns`, а NetworkPolicy `allow-dns` разрешала только `kube-dns`. Backend не мог разрешить имя `redis`, около 5 % запросов ждали тайм-аута резолвера до 20 секунд, и проверка p95 задержки не прошла. В политику добавлен доступ к `node-local-dns`.
+- **Квота дисков.** В пробном периоде квота `SSD_TOTAL_GB` равна 250 ГБ, а диски узлов `pd-balanced` по 50 ГБ входят в неё. Под нагрузкой HPA поднял backend до 5 реплик, и autoscaler не смог добавить узел, пока удаляемый узел ещё занимал диск. Новые поды canary не запустились за отведённое время. Повтор при обычной нагрузке прошёл.
 
 ## Логи
 
@@ -117,7 +148,10 @@ Bootstrap выводит три значения для переменных р�
 | Файл | Результат |
 |---|---|
 | `bootstrap-plan.log`, `bootstrap-apply.log` | 17 ресурсов создано: 10 API, бакет состояния, пул и провайдер Workload Identity, сервисный аккаунт выкладки и его роли |
-| `staging-plan.log` | 25 ресурсов к созданию, ошибок нет |
+| `staging-plan-initial.log` | 25 ресурсов к созданию |
+| `staging-apply-initial.log` | первый `apply`: 24 ресурса созданы, привязка Workload Identity к сервисному аккаунту не создана, потому что пул Workload Identity появляется только вместе с кластером |
+| `staging-plan.log`, `staging-apply.log` | после исправления зависимости создан недостающий ресурс |
+| `staging-destroy.log` | 25 ресурсов удалено |
 | `production-plan.log` | 26 ресурсов к созданию: то же, что в staging, и пул GPU |
 
-Оба плана выводят одно предупреждение: аргумент `remove_default_node_pool` устарел для GKE 1.36.4 и новее. Аргумент оставлен, потому что версию кластера выбирает канал обновлений в момент создания.
+Все планы выводят одно предупреждение: аргумент `remove_default_node_pool` устарел для GKE 1.36.4 и новее. Аргумент оставлен, потому что без него в кластере остался бы пул узлов по умолчанию рядом с пулом `cpu`.
